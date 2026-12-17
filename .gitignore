@@ -1,0 +1,39 @@
+# dependencies
+/node_modules
+/.pnp
+.pnp.js
+.yarn/cache
+
+# testing
+/coverage
+
+# next.js
+/.next/
+/out/
+
+# production
+/build
+
+# misc
+.DS_Store
+*.pem
+
+# debug logs
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# local env files (Crucial for S8: Never commit API keys!)
+.env*.local
+.env
+
+# typescript
+*.tsbuildinfo
+next-env.d.ts
+
+# Project reference and log documents
+AI Student Coach – Feature Review.xlsx
+AI Student Coach * Feature Review.xlsx
+AI Time-Management Coach.pdf
+LOG.md
+User stories.pdf
