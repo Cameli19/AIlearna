@@ -32,7 +32,7 @@ export const PrivacyHubModal: React.FC<PrivacyHubModalProps> = ({
             </div>
             <div>
               <h3 className="font-semibold text-lg text-slate-900">Privacy & Data Transparency Hub</h3>
-              <p className="text-xs text-slate-500">Feature S1 & S3: Full control over your local data</p>
+              <p className="text-xs text-slate-500">Full control over your student data and privacy settings</p>
             </div>
           </div>
           <button
@@ -49,10 +49,10 @@ export const PrivacyHubModal: React.FC<PrivacyHubModalProps> = ({
           <div className="bg-emerald-50/70 border border-emerald-200 rounded-xl p-4 space-y-2">
             <h4 className="font-medium text-emerald-900 text-xs uppercase tracking-wider">Our Privacy Guarantees</h4>
             <ul className="text-xs text-emerald-800 space-y-1.5 list-disc pl-4">
-              <li><strong>Local-First Storage (S1):</strong> All student profile info, schedules, and tasks live strictly in your browser.</li>
-              <li><strong>Constraint-Only Records (S2):</strong> We store time slots like &quot;Busy 16:00–21:00&quot; rather than sensitive personal descriptions.</li>
-              <li><strong>Strict Untrusted Boundaries (S5):</strong> Syllabi and notes are treated strictly as read-only untrusted text data.</li>
-              <li><strong>Zero LMS / Email Scanning (W1, W2):</strong> We never auto-import passwords, LMS credentials, or email messages.</li>
+              <li><strong>Local-First Storage:</strong> All student profile info, schedules, and tasks live strictly in your browser session.</li>
+              <li><strong>Constraint-Only Records:</strong> We store time slots like &quot;Busy 16:00–21:00&quot; rather than sensitive personal descriptions.</li>
+              <li><strong>Strict Untrusted Boundaries:</strong> Syllabi and notes are treated strictly as read-only untrusted text data.</li>
+              <li><strong>Zero LMS / Email Scanning:</strong> We never auto-import passwords, LMS credentials, or private email messages.</li>
             </ul>
           </div>
 

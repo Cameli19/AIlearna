@@ -115,7 +115,7 @@ export const TaskBreakdownPanel: React.FC<TaskBreakdownPanelProps> = ({
               {/* Steps Body */}
               {isExpanded && (
                 <div className="p-3 bg-slate-50/50 border-t border-slate-100 space-y-2">
-                  {/* Mode-aware action: "Show me" / "Let me try" (B3) */}
+                  {/* Mode-aware action: "Show me how" */}
                   <div className="flex items-center justify-between text-[11px] text-slate-500 pb-1">
                     <span>Step Milestones (Capped at 90m)</span>
                     <div className="flex gap-2">
@@ -123,7 +123,7 @@ export const TaskBreakdownPanel: React.FC<TaskBreakdownPanelProps> = ({
                         onClick={() => onRequestBreakdown(assignment.id, true)}
                         className="text-indigo-600 hover:text-indigo-800 font-medium"
                       >
-                        &quot;Show me how&quot; (B3)
+                        &quot;Show me how to start&quot;
                       </button>
                     </div>
                   </div>
@@ -161,10 +161,10 @@ export const TaskBreakdownPanel: React.FC<TaskBreakdownPanelProps> = ({
                             </span>
                           </div>
 
-                          {/* One-tap time check (D4): "Took less / about / more" */}
+                          {/* One-tap time check: "Took less / about / more" */}
                           {isDone && (
                             <div className="mt-2 pt-1.5 border-t border-slate-200/50 flex items-center justify-between text-[10px]">
-                              <span className="text-slate-500">Actual time check (D4):</span>
+                              <span className="text-slate-500">How long did this take?</span>
                               <div className="flex gap-1">
                                 {(["less", "about", "more"] as const).map((opt) => (
                                   <button

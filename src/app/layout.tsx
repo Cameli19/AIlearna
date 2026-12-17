@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Camellia — AI Student Time-Management Coach",
+  title: "Allearna — AI Student Time-Management Coach",
   description: "Scaffolded agentic AI study coach for busy students. Privacy-first, deterministic scheduling guardrails.",
 };
 

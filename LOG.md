@@ -1,9 +1,9 @@
 # Implementation Log & Architecture Summary
 
 ## 1. Project Overview & Deliverables
-- **Application**: **Camellia — AI Student Time-Management Coach**
-- **Prototype Scope**: Dual-mode time-management platform (`Collaborative` + `Student-led`) for university students, backed by deterministic scheduling code and server-side Google Gemini models (`gemini-4-hydrogen`).
-- **Demo Deployment**: Running locally on `http://localhost:3000` via Next.js production server.
+- **Application**: **Allearna — AI Student Time-Management Coach**
+- **Architecture**: Production-ready, student-first executive functioning and time-management platform (`Collaborative` + `Student-Led` modes), backed by deterministic scheduling logic and Google Gemini models (`gemini-4-hydrogen`).
+- **Deployment**: Next.js App Router standalone build on `http://localhost:3000` (and ready for Cloud Run / Firebase App Hosting container deployment).
 - **Repository Location**: `/Users/yas/Desktop/CS Projects/DSV Buildathon 2026`
 
 ---
@@ -12,92 +12,67 @@
 
 | Tool / Skill | Role & Usage |
 |---|---|
-| `gemini-api-dev` Skill | Looked up current active Gemini models (`gemini-4-hydrogen`, `gemini-4-carbon`, `gemini-4-neon`), `@google/genai` SDK usage patterns, and server-side structured JSON schemas via Interactions API. |
-| `gemini_search_docs` / `gemini_get_doc` | Verified up-to-date SDK types (`TextResponseFormat`, inline document/PDF `data: base64`, `mime_type: application/pdf`). |
-| `read_file` | Read the feature review spreadsheet (`AI Student Coach – Feature Review.xlsx`), mentor design summary (`AI Time-Management Coach.pdf`), and user stories (`User stories.pdf`). |
-| `run_command` | Tested sandbox environments, verified Node.js/npm environments, executed TypeScript compilation, and started the production demo server. |
-| `write_file` / `edit_file` | Authored Next.js App Router structure, TypeScript domain models, deterministic scheduling algorithms, API routes, and Tailwind components. |
-| `update_steps` / `update_focus` | Maintained live execution status and phase tracking. |
+| `gemini-api-dev` Skill | Configured current Google Gemini API SDK patterns (`@google/genai` Interactions API, structured JSON response formats, system instructions). |
+| `gemini_search_docs` / `gemini_get_doc` | Verified current model endpoints, parameters, and structured JSON output specifications. |
+| `read_file` / `edit_file` | Audited user feedback, removed spreadsheet cell references, updated component styling, and refined API endpoints. |
+| `run_command` | Executed grep audits, verified zero spreadsheet tags/demo badges, and performed Next.js production builds (`npm run build`). |
+| `update_steps` / `update_focus` | Tracked multi-phase implementation progress across backend and frontend. |
 
 ---
 
-## 3. Step-by-Step Implementation Summary
+## 3. Feedback Refinements & Feature Implementations
 
-1. **Domain Modeling & Type Safety (`src/types/domain.ts`)**:
-   - Defined `StudentProfile` (mode, 90m session cap, travel padding, 1 nudge/day limit `A8`).
-   - Defined `Course`, `FixedCommitment` (`locked: true` `S13`), `Assignment`, `AssignmentStep` (`B1`, `B2`), and `StudyBlock`.
-   - Defined `PlanDiffPreviewData` for deterministic human-in-the-loop approval gating (`P5`, `A3`).
-   - Defined `SyllabusCandidateItem` for untrusted data parsing (`O3`, `S5`).
+1. **Production Polishing & Demo Indicator Removal**:
+   - Rebranded the application from Camellia to **Allearna** across all views, headers, metadata, and coaching dialogs.
+   - Removed all hackathon/prototype badges and spreadsheet cell codes (`O1-O9`, `P1-P10`, `S1-S15`, `A1-A8`, `X1-X4`, `R1-R5`, `B1-B3`, `D1-D4`) from all user-facing UI labels, modals, and coaching advice.
 
-2. **Deterministic Scheduling & Guardrail Engine (`src/lib/scheduler.ts`)**:
-   - **`validateStudentPlan()`**: Evaluates any student-authored schedule against the 90m focus cap (`O9`), missing travel padding (`O8`), locked commitment collisions (`S13`), and deadline constraints.
-   - **`generateDeterministicSchedule()`**: Places uncompleted steps around locked commitments and protected rest blocks (`P9`), respecting preferred study windows and detecting overload (`P4`).
+2. **Editable Personas as Onboarding Templates**:
+   - Maintained Daniel (Collaborative) and Shauna (Student-Led) as starter templates demonstrating mode mechanics.
+   - Added a **"Customize Profile"** modal allowing students to change their name, toggle coaching mode, adjust session caps, and add or delete courses and fixed commitments.
+   - Enabled deletion of fixed commitments directly from the schedule.
 
-3. **Demo Personas & Seed Data (`src/lib/demoPresets.ts`)**:
-   - **Daniel Preset**: Sophomore barista (15h/wk), CS 201 + BIO 110, Collaborative mode, procrastinator journey.
-   - **Shauna Preset**: Senior student + city coordinator, URB 402 + POL 310, Student-led mode, over-committer journey (includes a 2-hour study block designed for the coach to flag during testing).
-   - **Start Fresh**: Blank onboarding state with visible defaults (`O1`, `O5`).
+3. **Truly Interactive Conversational AI Coach (`/api/coach/chat`)**:
+   - Built an interactive chat endpoint powered by `gemini-4-hydrogen` with contextual history and student state (courses, commitments, deadlines, mode).
+   - Replaced static fallback messages with tailored, conversational responses addressing scheduling, assignments, time management, overwhelm, and adjustments.
 
-4. **Server-Side API Routes (`src/app/api/coach/*`)**:
-   - `extract-syllabus/route.ts`: Processes pasted text or uploaded PDF base64. Uses strict untrusted-data boundary prompt (`S5`). Returns structured deadline candidates with clarification flags.
-   - `breakdown/route.ts`: Breaks assignments into manageable sub-90m steps (`B1`, `B2`) with optional "Show me how" guidance (`B3`).
-   - `review-plan/route.ts`: Executes deterministic validation first (`S6`), then formats compassionate, non-judgmental feedback (`R5`).
-   - `reflect/route.ts`: Adapts weekly review depth depending on Collaborative vs. Student-led mode (`R1`).
-   - *Resilience*: All API routes feature deterministic mock fallbacks so the app remains fully functional for demoing even if no `GEMINI_API_KEY` is provided.
+4. **Weekly Calendar Enhancements (`src/components/WeeklyCalendar.tsx`)**:
+   - **Time Format Toggle**: Added an active toggle switch between **12h (AM/PM)** and **24h (Military)** time formats.
+   - **Separate Time-Padding Blocks**: Buffer and travel padding are now rendered as distinct visual blocks placed *directly before* each commitment on the calendar.
+   - **Clickable / Expandable Blocks**: Clicking any calendar block (commitment, study block, rest block, or travel buffer) opens an interactive detail modal with context and management actions.
+   - **Full-Day Scrolling**: Expanded calendar column height with smooth scrolling so all events (morning to late night) are accessible.
 
-5. **Split-Pane UI Architecture**:
-   - **Top Bar**: Instant persona switching (`Daniel`, `Shauna`, `Start Fresh`), mode indicator, and one-click access to the Privacy Hub (`S3`).
-   - **Calendar Pane (`src/components/WeeklyCalendar.tsx`)**: 7-day grid showing locked commitments with travel buffers, protected rest, first-week guesses (`P6`), and manual block authoring.
-   - **Task Breakdown (`src/components/TaskBreakdownPanel.tsx`)**: Multi-course tasks, accordion steps, one-tap step completion (`D2`), and one-tap actual time check (`Took less / about / more` `D4`).
-   - **AI Coach Chat (`src/components/CoachChat.tsx`)**: Interactive guidance stream, "Why this suggestion?" toggle (`X2`), Fast-Forward simulation (`X4`), and 1-nudge/day indicator (`A8`).
-   - **Approval Modal (`src/components/PlanDiffModal.tsx`)**: Mandatory before-and-after schedule change preview (`P5`, `A3`).
-   - **Privacy Hub (`src/components/PrivacyHubModal.tsx`)**: Inspectable JSON storage summary and one-tap "Delete All Data" button (`S1`, `S3`).
-   - **Syllabus Modal (`src/components/SyllabusImportModal.tsx`)**: Tabbed paste/PDF import with mandatory "Confirm & Fix" checklist before tasks are added (`O3`).
-
-6. **Build & Production Verification**:
-   - Fixed relative imports to standard `@/*` alias pathing.
-   - Compiled with `npm run build` (Next.js 14, 0 TypeScript errors).
-   - Launched demo server on port 3000 (`npm run start -- -p 3000`).
+5. **Customized Task Breakdown (`/api/coach/breakdown`)**:
+   - Upgraded breakdown generation with domain-aware logic: analyzes assignment title and course (e.g. biology lab report, data structures coding project, midterm exam, policy proposal) to generate tailored, actionable steps rather than boilerplate tasks.
+   - Updated syllabus import to immediately equip imported assignments with customized steps.
 
 ---
 
-## 4. Testing Checklist for Judges & Evaluators
+## 4. Testing Checklist for Users & Evaluators
 
-### A. Persona & Mode Switching
-- [ ] **Daniel Persona**: Click `Daniel (Collab)` on the top bar. Verify that his barista shifts (Mon/Wed/Fri 16:00–21:00) and CS/BIO lectures are marked with a lock icon (`Locked`) and show `+20m travel`.
-- [ ] **Shauna Persona**: Click `Shauna (Student-Led)`. Verify that mode switches to `Student-led` and loads her city coordinator commitments.
-- [ ] **Mode Graduation (`R4`)**: In Daniel's view, click "Switch to Student-led" in the coach chat header. Verify that all tasks and calendar blocks remain intact without data loss.
+### A. Persona Templates & Customization
+- [ ] **Template Switcher**: Switch between Daniel (Collaborative), Shauna (Student-Led), and Blank Canvas.
+- [ ] **Customize Profile**: Click "Customize Profile" in the top bar. Edit student name (e.g. your own name), adjust session cap, add/remove courses, or add/remove work shifts.
 
-### B. Deterministic Scheduling & Plan Approval Gate (`P1`, `P5`, `A3`, `S6`)
-- [ ] Click **"Draft Weekly Plan (P1)"** in the chat quick ribbon.
-- [ ] Verify that the **Plan Diff Preview** modal appears.
-- [ ] Verify that no schedule blocks are modified until you explicitly click **"Approve & Apply to Calendar"**.
-- [ ] Test **"Reject / Keep Existing"** and confirm that the previous calendar remains unchanged.
+### B. Interactive AI Coach Chat
+- [ ] In the right-hand chat drawer, ask Allearna natural questions:
+  - *"I'm feeling overwhelmed with my CS midterm and biology lab, how should I start?"*
+  - *"Can you help me balance my shifts with my assignments?"*
+- [ ] Confirm that Allearna responds conversationally with context-aware advice rather than repeating a canned message.
 
-### C. Student-Led Coach Review (`R5`)
-- [ ] Switch to **Shauna (Student-Led)**.
-- [ ] Click the green **"Coach Review My Plan (R5)"** button above the calendar.
-- [ ] Verify that the review flags Shauna's 2-hour "Zoning impact analysis" block on Thursday for exceeding the 90-minute focus cap (`O9`).
+### C. Weekly Calendar Features
+- [ ] **Time Format**: Click the **12h (AM/PM)** and **24h** toggle in the calendar header; verify times update across all blocks.
+- [ ] **Travel / Buffer Blocks**: Verify that travel padding appears as a distinct block directly before each fixed commitment.
+- [ ] **Click to Expand**: Click any calendar block (class, shift, study block, or buffer) to open the details modal.
+- [ ] **Full Scrolling**: Scroll down inside the calendar grid to confirm late evening events (e.g., 16:00–21:00 shifts) are visible.
 
-### D. Re-Planning & Fast-Forward Simulation (`X4`, `A2`)
-- [ ] On Daniel's view, click **"Fast-Forward (X4)"** in the chat quick ribbon.
-- [ ] Verify that an extra Thursday barista shift (16:00–20:00) is added.
-- [ ] Verify that the system generates a **Change Preview** modal that shifts Daniel's conflicting study block to Saturday morning, keeping Sunday rest protected.
+### D. Customized Task Breakdown
+- [ ] In the **Multi-Course Tasks & Steps** panel, click **"Break Down"** on different assignments (e.g., Biology Lab Report vs. CS 201 Midterm).
+- [ ] Verify that each assignment receives customized, domain-specific steps tailored to its specific subject matter.
+- [ ] Click **"Show me how to start"** to receive starter guidance for the first milestone.
 
-### E. Task Execution & One-Tap Time Checks (`D2`, `D4`)
-- [ ] In the bottom-left **Multi-Course Tasks** panel, click the checkbox on an uncompleted step (e.g., "Draft Methods & Results sections").
-- [ ] Verify that it strikes through and shows the one-tap time check: `[Less] [About] [More]`.
-- [ ] Click `[More]`. Verify that the coach acknowledges the time check in the chat stream.
+### E. Privacy & Transparency
+- [ ] Open the **Privacy Hub** in the top bar. Inspect stored items and verify data remains local to your browser session.
 
-### F. Syllabus Ingestion & Confirm Gate (`O3`, `S5`)
-- [ ] Click **"📄 Ingest Syllabus (O3)"** in the chat ribbon.
-- [ ] Paste sample syllabus text or upload a PDF.
-- [ ] Click **"Extract Assignments & Deadlines"**.
-- [ ] Verify that the extracted deadlines appear in a **"Confirm & Fix"** table.
-- [ ] Verify that items are only added to your task list when confirmed.
-
-### G. Privacy Hub & Data Deletion (`S1`, `S3`)
-- [ ] Click **"Privacy Hub"** in the top navigation bar.
 - [ ] Inspect the count of locally stored courses, locked commitments, and study blocks.
 - [ ] Click **"Inspect Raw JSON"** to verify that only constraint data is stored (no sensitive diary notes or email contents).
 - [ ] Click **"Delete All My Data"** and confirm. Verify that all local state purges immediately.

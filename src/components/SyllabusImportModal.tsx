@@ -86,8 +86,8 @@ export const SyllabusImportModal: React.FC<SyllabusImportModalProps> = ({
         {/* Header */}
         <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50">
           <div>
-            <h3 className="font-semibold text-lg text-slate-900">Syllabus Ingestion & Confirm (O3)</h3>
-            <p className="text-xs text-slate-500">Pasted syllabus text or PDF upload with mandatory human review</p>
+            <h3 className="font-semibold text-lg text-slate-900">Syllabus Ingestion & Confirmation</h3>
+            <p className="text-xs text-slate-500">Pasted syllabus text or PDF upload with student review</p>
           </div>
           <button onClick={onClose} className="text-slate-400 hover:text-slate-600 text-sm">
             Close
@@ -188,7 +188,7 @@ export const SyllabusImportModal: React.FC<SyllabusImportModalProps> = ({
             /* Confirm & Fix Stage */
             <div className="space-y-4">
               <div className="bg-indigo-50/70 border border-indigo-200 rounded-xl p-3 text-xs text-indigo-900">
-                <strong>Confirm & Fix (O3):</strong> Check the extracted deadlines below. In our privacy model, no assignments are saved to your plan until you explicitly confirm them.
+                <strong>Confirm & Add Deadlines:</strong> Check the extracted deadlines below. In our privacy model, no assignments are saved to your plan until you explicitly confirm them.
               </div>
 
               <div className="border border-slate-200 rounded-xl divide-y divide-slate-100 max-h-72 overflow-y-auto">

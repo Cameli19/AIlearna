@@ -11,7 +11,13 @@ import {
   Layers,
   HelpCircle,
   AlertTriangle,
-  HeartHandshake
+  HeartHandshake,
+  Settings,
+  Plus,
+  Trash2,
+  X,
+  BookOpen,
+  Briefcase
 } from "lucide-react";
 import {
   CoachMode,
@@ -47,10 +53,23 @@ export default function Home() {
   const [assignments, setAssignments] = useState<Assignment[]>(DANIEL_PRESET.assignments);
   const [studyBlocks, setStudyBlocks] = useState<StudyBlock[]>(DANIEL_PRESET.studyBlocks);
 
-  // 2. Modals & Diff Preview Gate (S6, P5, A3)
+  // 2. Modals & Diff Preview Gate: Student Human-in-the-Loop Confirmation
   const [pendingDiff, setPendingDiff] = useState<PlanDiffPreviewData | null>(null);
   const [isPrivacyOpen, setIsPrivacyOpen] = useState(false);
   const [isSyllabusOpen, setIsSyllabusOpen] = useState(false);
+  const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
+
+  // Profile customization drafts
+  const [newCourseName, setNewCourseName] = useState("");
+  const [newCourseCode, setNewCourseCode] = useState("");
+  const [newCourseColor, setNewCourseColor] = useState("indigo");
+
+  const [newCommTitle, setNewCommTitle] = useState("");
+  const [newCommDay, setNewCommDay] = useState<any>("Tue");
+  const [newCommStart, setNewCommStart] = useState("14:00");
+  const [newCommEnd, setNewCommEnd] = useState("17:00");
+  const [newCommTravel, setNewCommTravel] = useState(15);
+  const [newCommCat, setNewCommCat] = useState<"job" | "class" | "obligation">("class");
 
   // 3. Conversation Messages Stream
   const [messages, setMessages] = useState<CoachMessage[]>([
@@ -101,7 +120,7 @@ export default function Home() {
         }
       ]);
     } else {
-      // Start Fresh (O1 Welcome screen with sample week)
+      // Start Fresh (Welcome screen with empty schedule)
       setProfile({
         name: "Student",
         mode: "collaborative",
@@ -123,15 +142,15 @@ export default function Home() {
         {
           id: `msg-${Date.now()}`,
           sender: "coach",
-          text: "Welcome! Rather than starting with a blank calendar, paste your syllabus (or click 'Ingest Syllabus') or tell me your fixed shifts, and we'll scaffold your week together.",
+          text: "Welcome! Rather than starting with a blank calendar, paste your syllabus (click 'Import Syllabus') or tell me your fixed shifts, and we'll scaffold your week together.",
           timestamp: "Just now",
-          whyExplanation: "Low-friction conversational onboarding with editable defaults (O2, O5)."
+          whyExplanation: "Low-friction conversational onboarding with fully editable defaults."
         }
       ]);
     }
   };
 
-  // Switch Mode Handler (R4: switch modes without losing work)
+  // Switch Mode Handler: switch modes without losing work
   const handleSwitchMode = (newMode: CoachMode) => {
     setProfile((prev) => ({ ...prev, mode: newMode }));
     setMessages((prev) => [
@@ -141,12 +160,12 @@ export default function Home() {
         sender: "coach",
         text: `Switched to ${newMode === "collaborative" ? "Collaborative" : "Student-led"} mode! All your courses, assignments, and study blocks are preserved.`,
         timestamp: "Just now",
-        whyExplanation: "Graduating from Collaborative to Student-led mode represents student growth in planning autonomy (R4)."
+        whyExplanation: "Graduating from Collaborative to Student-led mode supports student executive functioning and planning autonomy."
       }
     ]);
   };
 
-  // Deterministic Weekly Planning Trigger (P1, P5)
+  // Deterministic Weekly Planning Trigger
   const handleTriggerWeeklyPlan = () => {
     const uncompletedSteps: { step: any; assignmentTitle: string; courseId: string; dueDay: any }[] = [];
     assignments.forEach((as) => {
@@ -190,7 +209,7 @@ export default function Home() {
     });
   };
 
-  // Plan Diff Approval Gate (S6, P5, A3)
+  // Plan Diff Approval Gate: Human-in-the-Loop Confirmation
   const handleApprovePlanDiff = () => {
     if (!pendingDiff) return;
     setStudyBlocks(pendingDiff.proposedBlocks);
@@ -199,16 +218,16 @@ export default function Home() {
       {
         id: `msg-${Date.now()}`,
         sender: "coach",
-        text: `Plan approved and applied to your calendar! Remember, these times are initial trial estimates (P6)—you can adjust them anytime.`,
+        text: `Plan approved and applied to your calendar! Remember, these times are flexible estimates—you can adjust them anytime.`,
         timestamp: "Just now"
       }
     ]);
     setPendingDiff(null);
   };
 
-  // Fast-Forward Demo Trigger (X4, A2: Manager adds a Thursday shift)
+  // Schedule Shift Simulation: Manager adds an unexpected work shift
   const handleFastForwardWeek = () => {
-    // Daniel's User Story adjustment moment: Manager adds Thursday shift 16:00-20:00
+    // Student schedule adjustment: Manager adds Thursday shift 16:00-20:00
     const newShift: FixedCommitment = {
       id: `fc-extra-${Date.now()}`,
       title: "Barista Shift (Extra Manager Request)",
@@ -228,7 +247,7 @@ export default function Home() {
       (b) => b.dayOfWeek === "Thu" && !b.isProtectedRest
     );
 
-    // Re-plan around extra shift (A2)
+    // Re-plan around extra shift
     const nonConflicting = studyBlocks.filter((b) => !conflicting.includes(b));
     const reallocated: StudyBlock[] = conflicting.map((b) => ({
       ...b,
@@ -242,8 +261,8 @@ export default function Home() {
 
     setPendingDiff({
       id: `replan-${Date.now()}`,
-      title: "Re-Plan: Extra Barista Shift Added (A2)",
-      summary: "Your manager added a Thursday 4–8 PM shift, which wiped out your lab report drafting block. I moved it to Saturday morning so your Sunday rest remains intact.",
+      title: "Schedule Adjustment: Extra Work Shift Added",
+      summary: "Your manager added a Thursday 4–8 PM shift, which conflicts with your lab report drafting block. I've prepared a proposed adjustment moving it to Saturday morning so your weekend rest remains intact.",
       diffs: conflicting.map((b) => ({
         id: `move-${b.id}`,
         type: "move" as const,
@@ -259,14 +278,14 @@ export default function Home() {
       {
         id: `msg-${Date.now()}`,
         sender: "coach",
-        text: "⚡ Fast-Forwarded: Your manager added a Thursday shift. In accordance with rule S13, your fixed work shift is locked and cannot be moved. I've prepared a Change Preview (A3) showing how to shift study time without cramming.",
+        text: "⚡ Schedule Shift Simulated: A Thursday 4–8 PM work shift was added. Fixed job commitments are locked and protected. I've prepared a Change Preview showing how to shift study time without cramming.",
         timestamp: "Just now",
-        whyExplanation: "Deterministic approval checks run in regular code so the AI can never alter your calendar without your explicit yes."
+        whyExplanation: "Deterministic approval checks ensure the AI can never alter your calendar without your explicit confirmation."
       }
     ]);
   };
 
-  // Student-Led Mode Coach Review Trigger (R5)
+  // Student-Led Mode Coach Review Trigger
   const handleTriggerStudentLedReview = async () => {
     try {
       const res = await fetch("/api/coach/review-plan", {
@@ -281,7 +300,7 @@ export default function Home() {
       });
       const data = await res.json();
 
-      let text = `📋 Coach Review (R5):\n${data.summary}\n`;
+      let text = `📋 Coach Plan Review:\n${data.summary}\n`;
       if (data.issues && data.issues.length > 0) {
         text += `\nIdentified Friction Points:\n` + data.issues.map((i: string) => `• ${i}`).join("\n");
       }
@@ -304,7 +323,7 @@ export default function Home() {
     }
   };
 
-  // Request Breakdown Trigger (B1, B3)
+  // Request AI Task Breakdown Trigger
   const handleRequestBreakdown = async (assignmentId: string, showMe: boolean) => {
     const target = assignments.find((a) => a.id === assignmentId);
     if (!target) return;
@@ -346,7 +365,7 @@ export default function Home() {
     }
   };
 
-  // Toggle Step Done & Time Check (D2, D4)
+  // Toggle Step Done & Time Check
   const handleToggleStepDone = (stepId: string) => {
     setAssignments((prev) =>
       prev.map((a) => ({
@@ -380,37 +399,65 @@ export default function Home() {
     ]);
   };
 
-  // Confirm Syllabus Candidates (O3)
+  // Helper to generate tailored initial steps for newly added/imported assignments
+  const generateTailoredInitialSteps = (assignmentId: string, title: string, courseName: string) => {
+    const lower = `${title} ${courseName}`.toLowerCase();
+    if (lower.includes("lab") || lower.includes("bio") || lower.includes("chem") || lower.includes("phys")) {
+      return [
+        { id: `step-${Date.now()}-1`, assignmentId, title: "Audit raw lab data & calculate summary stats", estimatedMins: 60, status: "todo" as const, order: 1 },
+        { id: `step-${Date.now()}-2`, assignmentId, title: "Draft Methods & Materials procedure sections", estimatedMins: 75, status: "todo" as const, order: 2 },
+        { id: `step-${Date.now()}-3`, assignmentId, title: "Produce charts and write Results & Discussion", estimatedMins: 90, status: "todo" as const, order: 3 },
+        { id: `step-${Date.now()}-4`, assignmentId, title: "Final proofreading & lab rubric self-check", estimatedMins: 45, status: "todo" as const, order: 4 },
+      ];
+    }
+    if (lower.includes("code") || lower.includes("cs ") || lower.includes("program") || lower.includes("data structure") || lower.includes("algorithm")) {
+      return [
+        { id: `step-${Date.now()}-1`, assignmentId, title: "Deconstruct assignment spec & scaffold data structures", estimatedMins: 60, status: "todo" as const, order: 1 },
+        { id: `step-${Date.now()}-2`, assignmentId, title: "Implement core algorithm methods & test cases", estimatedMins: 90, status: "todo" as const, order: 2 },
+        { id: `step-${Date.now()}-3`, assignmentId, title: "Run test suite, verify edge conditions & debug", estimatedMins: 75, status: "todo" as const, order: 3 },
+        { id: `step-${Date.now()}-4`, assignmentId, title: "Code cleanup, inline comments & autograder submission", estimatedMins: 45, status: "todo" as const, order: 4 },
+      ];
+    }
+    if (lower.includes("exam") || lower.includes("midterm") || lower.includes("final") || lower.includes("quiz")) {
+      return [
+        { id: `step-${Date.now()}-1`, assignmentId, title: "Review lecture slides & create high-yield formula sheet", estimatedMins: 75, status: "todo" as const, order: 1 },
+        { id: `step-${Date.now()}-2`, assignmentId, title: "Solve timed practice exam problems under real conditions", estimatedMins: 90, status: "todo" as const, order: 2 },
+        { id: `step-${Date.now()}-3`, assignmentId, title: "Review missed problems & active recall drills", estimatedMins: 60, status: "todo" as const, order: 3 },
+      ];
+    }
+    if (lower.includes("paper") || lower.includes("essay") || lower.includes("proposal") || lower.includes("report") || lower.includes("thesis")) {
+      return [
+        { id: `step-${Date.now()}-1`, assignmentId, title: "Compile scholarly sources & draft structured outline", estimatedMins: 75, status: "todo" as const, order: 1 },
+        { id: `step-${Date.now()}-2`, assignmentId, title: "Draft literature review & background context", estimatedMins: 90, status: "todo" as const, order: 2 },
+        { id: `step-${Date.now()}-3`, assignmentId, title: "Develop core analysis arguments & evidence synthesis", estimatedMins: 90, status: "todo" as const, order: 3 },
+        { id: `step-${Date.now()}-4`, assignmentId, title: "Format citations (APA/MLA) and proofread final draft", estimatedMins: 60, status: "todo" as const, order: 4 },
+      ];
+    }
+    return [
+      { id: `step-${Date.now()}-1`, assignmentId, title: `Deconstruct rubric and compile sources for ${title}`, estimatedMins: 60, status: "todo" as const, order: 1 },
+      { id: `step-${Date.now()}-2`, assignmentId, title: `Draft core framework and initial milestones`, estimatedMins: 90, status: "todo" as const, order: 2 },
+      { id: `step-${Date.now()}-3`, assignmentId, title: `Refine technical details and verify accuracy`, estimatedMins: 75, status: "todo" as const, order: 3 },
+      { id: `step-${Date.now()}-4`, assignmentId, title: `Final polish, reference check & submission checklist`, estimatedMins: 45, status: "todo" as const, order: 4 },
+    ];
+  };
+
+  // Confirm Syllabus Candidates
   const handleConfirmCandidates = (items: SyllabusCandidateItem[]) => {
-    const newAssignments: Assignment[] = items.map((it, idx) => ({
-      id: `as-imported-${Date.now()}-${idx}`,
-      courseId: courses[0]?.id || "c1",
-      title: it.title,
-      dueDate: it.dueDate,
-      dueDay: "Fri",
-      dueTime: it.dueTime,
-      estimatedTotalMins: Math.round(it.estimatedHours * 60),
-      status: "scheduled",
-      sourceLine: it.sourceLine,
-      steps: [
-        {
-          id: `step-imp-${idx}-1`,
-          assignmentId: `as-imported-${Date.now()}-${idx}`,
-          title: "Initial research & outline",
-          estimatedMins: 60,
-          status: "todo",
-          order: 1
-        },
-        {
-          id: `step-imp-${idx}-2`,
-          assignmentId: `as-imported-${Date.now()}-${idx}`,
-          title: "Drafting core sections",
-          estimatedMins: 90,
-          status: "todo",
-          order: 2
-        }
-      ]
-    }));
+    const newAssignments: Assignment[] = items.map((it, idx) => {
+      const assignmentId = `as-imported-${Date.now()}-${idx}`;
+      return {
+        id: assignmentId,
+        courseId: courses[0]?.id || "c1",
+        title: it.title,
+        dueDate: it.dueDate,
+        dueDay: "Fri",
+        dueTime: it.dueTime,
+        estimatedTotalMins: Math.round(it.estimatedHours * 60),
+        status: "scheduled",
+        sourceLine: it.sourceLine,
+        steps: generateTailoredInitialSteps(assignmentId, it.title, it.courseName)
+      };
+    });
 
     setAssignments((prev) => [...prev, ...newAssignments]);
     setMessages((prev) => [
@@ -418,14 +465,14 @@ export default function Home() {
       {
         id: `msg-${Date.now()}`,
         sender: "coach",
-        text: `Added ${newAssignments.length} confirmed assignment(s) from your syllabus. Tap 'Draft Weekly Plan' whenever you are ready to schedule them!`,
+        text: `Added ${newAssignments.length} confirmed assignment(s) with tailored sub-90m study steps. Tap 'Draft Weekly Plan' whenever you're ready to fit them into your calendar!`,
         timestamp: "Just now"
       }
     ]);
   };
 
-  // Quick Capture / Chat Send
-  const handleSendMessage = (text: string) => {
+  // Quick Capture / Interactive AI Coach Chat
+  const handleSendMessage = async (text: string) => {
     const userMsg: CoachMessage = {
       id: `user-${Date.now()}`,
       sender: "student",
@@ -435,27 +482,72 @@ export default function Home() {
     setMessages((prev) => [...prev, userMsg]);
 
     const lower = text.toLowerCase();
-    if (lower.includes("plan") || lower.includes("draft")) {
+    if (lower === "draft my week" || lower === "draft weekly plan" || lower.includes("draft my weekly plan")) {
       handleTriggerWeeklyPlan();
-    } else if (lower.includes("fast forward") || lower.includes("shift")) {
+      return;
+    }
+
+    if (lower.includes("fast forward") || lower === "simulate schedule shift") {
       handleFastForwardWeek();
-    } else if (lower.includes("break down")) {
-      if (assignments.length > 0) {
-        handleRequestBreakdown(assignments[0].id, false);
-      }
-    } else {
-      setTimeout(() => {
-        setMessages((prev) => [
-          ...prev,
-          {
-            id: `reply-${Date.now()}`,
-            sender: "coach",
-            text: `Got it. In ${profile.mode} mode, I will help you balance that with your coursework. Would you like me to update your schedule preview?`,
-            timestamp: "Just now",
-            whyExplanation: "We keep communication transparent and actionable."
+      return;
+    }
+
+    // Interactive discussion via /api/coach/chat
+    try {
+      const res = await fetch("/api/coach/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          message: text,
+          history: messages.slice(-6).map((m) => ({ sender: m.sender, text: m.text })),
+          studentContext: {
+            name: profile.name,
+            mode: profile.mode,
+            sessionCapMins: profile.sessionCapMins,
+            preferredStudyTime: profile.preferredStudyTime,
+            courses: courses.map((c) => ({ name: c.name, code: c.code })),
+            commitments: commitments.map((c) => ({
+              title: c.title,
+              dayOfWeek: c.dayOfWeek,
+              startTime: c.startTime,
+              endTime: c.endTime,
+              category: c.category
+            })),
+            assignments: assignments.map((a) => ({
+              title: a.title,
+              dueDate: a.dueDate,
+              dueDay: a.dueDay,
+              stepsCount: a.steps.length
+            }))
           }
-        ]);
-      }, 500);
+        })
+      });
+
+      const data = await res.json();
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: `reply-${Date.now()}`,
+          sender: "coach",
+          text: data.reply || "I understand. Let's make sure your study plan accommodates that comfortably.",
+          timestamp: "Just now",
+          whyExplanation: data.whyExplanation,
+          actions: data.suggestedAction ? [
+            { id: `act-${Date.now()}`, label: data.suggestedAction, variant: "primary" }
+          ] : undefined
+        }
+      ]);
+    } catch (e) {
+      console.error("Chat error:", e);
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: `reply-err-${Date.now()}`,
+          sender: "coach",
+          text: "I heard you! In your schedule, protecting your fixed commitments and keeping study blocks capped at 90 minutes is our top priority. Would you like to draft a fresh weekly schedule or break down a specific task?",
+          timestamp: "Just now"
+        }
+      ]);
     }
   };
 
@@ -464,54 +556,66 @@ export default function Home() {
       {/* Top Application Bar */}
       <header className="h-14 bg-white border-b border-slate-200/80 px-5 flex items-center justify-between shrink-0 shadow-2xs z-10">
         <div className="flex items-center gap-3">
-          <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-indigo-600 to-indigo-800 flex items-center justify-center text-white font-bold text-sm shadow-sm shadow-indigo-200">
-            C
+          <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-indigo-600 to-violet-600 flex items-center justify-center text-white font-bold text-sm shadow-sm shadow-indigo-200">
+            A
           </div>
           <div>
             <h1 className="text-sm font-bold tracking-tight text-slate-900 flex items-center gap-2">
-              Camellia <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700">Student Coach</span>
+              Allearna <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700">Student Coach</span>
             </h1>
-            <p className="text-[10px] text-slate-400">DSV Buildathon 2026 • Privacy-by-Design Prototype</p>
+            <p className="text-[10px] text-slate-500">Adaptive AI Student Time-Management Coach</p>
           </div>
         </div>
 
-        {/* Preset Switcher + Privacy Hub */}
-        <div className="flex items-center gap-2.5">
+        {/* Preset Templates + Customization + Privacy Hub */}
+        <div className="flex items-center gap-2">
           {/* Preset Buttons */}
           <div className="flex bg-slate-100 p-1 rounded-xl text-xs font-medium">
             <button
               onClick={() => loadPreset("daniel")}
-              className={`px-3 py-1 rounded-lg transition ${
+              className={`px-2.5 py-1 rounded-lg transition text-[11px] ${
                 activePreset === "daniel"
                   ? "bg-white text-indigo-700 font-semibold shadow-2xs"
                   : "text-slate-600 hover:text-slate-900"
               }`}
+              title="Collaborative mode template: Daniel's 15h barista job and balanced coursework"
             >
-              Daniel (Collab)
+              Template: Daniel (Collab)
             </button>
             <button
               onClick={() => loadPreset("shauna")}
-              className={`px-3 py-1 rounded-lg transition ${
+              className={`px-2.5 py-1 rounded-lg transition text-[11px] ${
                 activePreset === "shauna"
                   ? "bg-white text-emerald-700 font-semibold shadow-2xs"
                   : "text-slate-600 hover:text-slate-900"
               }`}
+              title="Student-led mode template: Shauna's city coordinator role and capstone"
             >
-              Shauna (Student-Led)
+              Template: Shauna (Student-Led)
             </button>
             <button
               onClick={() => loadPreset("fresh")}
-              className={`px-3 py-1 rounded-lg transition ${
+              className={`px-2.5 py-1 rounded-lg transition text-[11px] ${
                 activePreset === "fresh"
                   ? "bg-white text-slate-900 font-semibold shadow-2xs"
                   : "text-slate-600 hover:text-slate-900"
               }`}
             >
-              Start Fresh
+              Blank Canvas
             </button>
           </div>
 
-          {/* Privacy Hub Button (S3) */}
+          {/* Edit Profile & Courses Button */}
+          <button
+            onClick={() => setIsProfileModalOpen(true)}
+            className="flex items-center gap-1.5 text-xs px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl font-medium transition"
+            title="Edit student name, add/remove courses, or adjust work shifts"
+          >
+            <Settings className="w-3.5 h-3.5 text-slate-600" />
+            <span className="hidden sm:inline">Customize Profile</span>
+          </button>
+
+          {/* Privacy Hub Button */}
           <button
             onClick={() => setIsPrivacyOpen(true)}
             className="flex items-center gap-1.5 text-xs px-3 py-1.5 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-200/80 rounded-xl font-medium transition"
@@ -556,8 +660,8 @@ export default function Home() {
           ))}
         </div>
 
-        <div className="text-[11px] text-slate-400 hidden md:block">
-          Mode: <strong className="text-slate-700 capitalize">{profile.mode}</strong> • 90m session cap
+        <div className="text-[11px] text-slate-500 hidden md:block">
+          Student: <strong className="text-slate-800">{profile.name}</strong> • Mode: <strong className="text-slate-800 capitalize">{profile.mode}</strong> • {profile.sessionCapMins}m session cap
         </div>
       </div>
 
@@ -573,6 +677,7 @@ export default function Home() {
               mode={profile.mode}
               onAddBlockManually={(b) => setStudyBlocks((prev) => [...prev, b])}
               onDeleteBlock={(id) => setStudyBlocks((prev) => prev.filter((b) => b.id !== id))}
+              onDeleteCommitment={(id) => setCommitments((prev) => prev.filter((c) => c.id !== id))}
               onTriggerStudentLedReview={handleTriggerStudentLedReview}
             />
           </div>
@@ -635,6 +740,254 @@ export default function Home() {
         onClose={() => setIsSyllabusOpen(false)}
         onConfirmCandidates={handleConfirmCandidates}
       />
+
+      {/* Profile & Schedule Customization Modal */}
+      {isProfileModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
+          <div className="relative w-full max-w-2xl bg-white rounded-2xl shadow-2xl border border-slate-200 overflow-hidden flex flex-col max-h-[90vh]">
+            <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50">
+              <div>
+                <h3 className="font-semibold text-lg text-slate-900">Customize Profile & Life Commitments</h3>
+                <p className="text-xs text-slate-500">
+                  Adapt starter personas or customize your real student schedule, courses, and job shifts.
+                </p>
+              </div>
+              <button
+                onClick={() => setIsProfileModalOpen(false)}
+                className="p-1 text-slate-400 hover:text-slate-600 rounded-md transition"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="p-6 overflow-y-auto space-y-6 text-xs text-slate-700">
+              {/* Student Profile Settings */}
+              <div className="space-y-3">
+                <h4 className="font-semibold text-slate-900 text-sm">Student Profile</h4>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  <div>
+                    <label className="block text-[11px] font-medium text-slate-600 mb-1">Your Name</label>
+                    <input
+                      type="text"
+                      value={profile.name}
+                      onChange={(e) => setProfile((p) => ({ ...p, name: e.target.value }))}
+                      className="w-full px-3 py-1.5 border border-slate-200 rounded-lg text-xs"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-medium text-slate-600 mb-1">Coaching Mode</label>
+                    <select
+                      value={profile.mode}
+                      onChange={(e) => handleSwitchMode(e.target.value as CoachMode)}
+                      className="w-full px-2 py-1.5 border border-slate-200 rounded-lg text-xs bg-white"
+                    >
+                      <option value="collaborative">Collaborative (Coach drafts)</option>
+                      <option value="student_led">Student-Led (You draft, coach audits)</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-medium text-slate-600 mb-1">Session Cap (Mins)</label>
+                    <input
+                      type="number"
+                      min={30}
+                      max={120}
+                      step={15}
+                      value={profile.sessionCapMins}
+                      onChange={(e) => setProfile((p) => ({ ...p, sessionCapMins: Number(e.target.value) || 90 }))}
+                      className="w-full px-3 py-1.5 border border-slate-200 rounded-lg text-xs"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {/* Course Management */}
+              <div className="space-y-3 pt-4 border-t border-slate-100">
+                <div className="flex items-center justify-between">
+                  <h4 className="font-semibold text-slate-900 text-sm">Enrolled Courses ({courses.length})</h4>
+                </div>
+                <div className="space-y-1.5 max-h-36 overflow-y-auto">
+                  {courses.map((c) => (
+                    <div
+                      key={c.id}
+                      className="p-2 rounded-lg border border-slate-200 bg-slate-50 flex items-center justify-between"
+                    >
+                      <div className="flex items-center gap-2">
+                        <span className="font-bold text-slate-900">{c.code}</span>
+                        <span className="text-slate-600">{c.name}</span>
+                      </div>
+                      <button
+                        onClick={() => setCourses((prev) => prev.filter((x) => x.id !== c.id))}
+                        className="text-slate-400 hover:text-rose-600 p-1"
+                        title="Remove course"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  ))}
+                  {courses.length === 0 && (
+                    <p className="text-slate-400 italic">No courses enrolled yet. Add one below!</p>
+                  )}
+                </div>
+
+                {/* Add Course Form */}
+                <div className="flex gap-2 pt-1">
+                  <input
+                    type="text"
+                    placeholder="Code (e.g. MATH 150)"
+                    value={newCourseCode}
+                    onChange={(e) => setNewCourseCode(e.target.value)}
+                    className="w-1/3 px-2.5 py-1.5 border border-slate-200 rounded-lg text-xs"
+                  />
+                  <input
+                    type="text"
+                    placeholder="Course Title (e.g. Linear Algebra)"
+                    value={newCourseName}
+                    onChange={(e) => setNewCourseName(e.target.value)}
+                    className="flex-1 px-2.5 py-1.5 border border-slate-200 rounded-lg text-xs"
+                  />
+                  <button
+                    onClick={() => {
+                      if (!newCourseName.trim()) return;
+                      const newC: Course = {
+                        id: `c-${Date.now()}`,
+                        code: newCourseCode.trim() || "COURSE",
+                        name: newCourseName.trim(),
+                        color: newCourseColor as any,
+                        badgeLabel: newCourseCode.trim() || "CRS"
+                      };
+                      setCourses((prev) => [...prev, newC]);
+                      setNewCourseCode("");
+                      setNewCourseName("");
+                    }}
+                    className="px-3 py-1.5 bg-indigo-600 text-white font-medium rounded-lg hover:bg-indigo-700 transition flex items-center gap-1"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    Add
+                  </button>
+                </div>
+              </div>
+
+              {/* Fixed Commitments Management */}
+              <div className="space-y-3 pt-4 border-t border-slate-100">
+                <div className="flex items-center justify-between">
+                  <h4 className="font-semibold text-slate-900 text-sm">
+                    Fixed Commitments & Work Shifts ({commitments.length})
+                  </h4>
+                </div>
+                <div className="space-y-1.5 max-h-48 overflow-y-auto">
+                  {commitments.map((comm) => (
+                    <div
+                      key={comm.id}
+                      className="p-2 rounded-lg border border-slate-200 bg-slate-50 flex items-center justify-between"
+                    >
+                      <div className="space-y-0.5">
+                        <div className="flex items-center gap-2">
+                          <span className="font-semibold text-slate-900">{comm.title}</span>
+                          <span className="text-[10px] px-1.5 py-0.2 rounded bg-slate-200 text-slate-700 uppercase">
+                            {comm.category}
+                          </span>
+                        </div>
+                        <p className="text-[11px] text-slate-500">
+                          {comm.dayOfWeek} {comm.startTime}–{comm.endTime} • {comm.travelPaddingMinutes}m buffer
+                        </p>
+                      </div>
+                      <button
+                        onClick={() => setCommitments((prev) => prev.filter((x) => x.id !== comm.id))}
+                        className="text-slate-400 hover:text-rose-600 p-1"
+                        title="Remove commitment"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  ))}
+                  {commitments.length === 0 && (
+                    <p className="text-slate-400 italic">No fixed commitments. Add your shifts or classes below!</p>
+                  )}
+                </div>
+
+                {/* Add Commitment Mini-Form */}
+                <div className="p-3 bg-slate-50 rounded-xl border border-slate-200/80 space-y-2">
+                  <span className="font-medium text-slate-800 text-[11px]">Add New Fixed Commitment</span>
+                  <div className="grid grid-cols-1 sm:grid-cols-4 gap-2">
+                    <input
+                      type="text"
+                      placeholder="Title (e.g. Tutoring Shift)"
+                      value={newCommTitle}
+                      onChange={(e) => setNewCommTitle(e.target.value)}
+                      className="sm:col-span-2 px-2.5 py-1.5 bg-white border border-slate-200 rounded-lg text-xs"
+                    />
+                    <select
+                      value={newCommDay}
+                      onChange={(e) => setNewCommDay(e.target.value as any)}
+                      className="px-2 py-1.5 bg-white border border-slate-200 rounded-lg text-xs"
+                    >
+                      {["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((d) => (
+                        <option key={d} value={d}>{d}</option>
+                      ))}
+                    </select>
+                    <select
+                      value={newCommCat}
+                      onChange={(e) => setNewCommCat(e.target.value as any)}
+                      className="px-2 py-1.5 bg-white border border-slate-200 rounded-lg text-xs"
+                    >
+                      <option value="job">Job / Work</option>
+                      <option value="class">Class / Lecture</option>
+                      <option value="obligation">Personal / Obligation</option>
+                    </select>
+                  </div>
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2">
+                      <span className="text-[11px] text-slate-500">Time:</span>
+                      <input
+                        type="time"
+                        value={newCommStart}
+                        onChange={(e) => setNewCommStart(e.target.value)}
+                        className="px-2 py-1 bg-white border border-slate-200 rounded-md text-xs"
+                      />
+                      <span>–</span>
+                      <input
+                        type="time"
+                        value={newCommEnd}
+                        onChange={(e) => setNewCommEnd(e.target.value)}
+                        className="px-2 py-1 bg-white border border-slate-200 rounded-md text-xs"
+                      />
+                    </div>
+                    <button
+                      onClick={() => {
+                        if (!newCommTitle.trim()) return;
+                        const newComm: FixedCommitment = {
+                          id: `comm-${Date.now()}`,
+                          title: newCommTitle.trim(),
+                          dayOfWeek: newCommDay,
+                          startTime: newCommStart,
+                          endTime: newCommEnd,
+                          travelPaddingMinutes: newCommTravel || 15,
+                          locked: true,
+                          category: newCommCat
+                        };
+                        setCommitments((prev) => [...prev, newComm]);
+                        setNewCommTitle("");
+                      }}
+                      className="px-4 py-1.5 bg-slate-900 text-white font-medium rounded-lg hover:bg-slate-800 transition text-xs"
+                    >
+                      Save Commitment
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div className="px-6 py-3 bg-slate-50 border-t border-slate-100 flex justify-end">
+              <button
+                onClick={() => setIsProfileModalOpen(false)}
+                className="px-5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-xl text-xs transition"
+              >
+                Done
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

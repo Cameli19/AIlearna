@@ -28,7 +28,7 @@ export const PlanDiffModal: React.FC<PlanDiffModalProps> = ({
             </div>
             <div>
               <h3 className="font-semibold text-lg text-slate-900">{data.title || "Proposed Schedule Plan"}</h3>
-              <p className="text-xs text-slate-500">Feature P5 & A3: Human-in-the-Loop Approval Gate</p>
+              <p className="text-xs text-slate-500">Review & Confirm Schedule Adjustments</p>
             </div>
           </div>
           <button
@@ -43,12 +43,12 @@ export const PlanDiffModal: React.FC<PlanDiffModalProps> = ({
         <div className="p-6 overflow-y-auto space-y-4 text-sm text-slate-600">
           <p className="text-slate-700 leading-relaxed font-normal">{data.summary}</p>
 
-          {/* Overload Warning Banner (P4) */}
+          {/* Overload Warning Banner */}
           {data.overloadWarning && (
             <div className="bg-amber-50 border border-amber-200 rounded-xl p-3.5 flex items-start gap-3">
               <AlertTriangle className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
               <div>
-                <h4 className="text-xs font-semibold uppercase tracking-wider text-amber-900">Overload Detected (P4)</h4>
+                <h4 className="text-xs font-semibold uppercase tracking-wider text-amber-900">Overload Detected</h4>
                 <p className="text-xs text-amber-800 mt-0.5 leading-relaxed">{data.overloadWarning}</p>
               </div>
             </div>

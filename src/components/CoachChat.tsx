@@ -55,7 +55,7 @@ export const CoachChat: React.FC<CoachChatProps> = ({
           </div>
           <div>
             <div className="flex items-center gap-2">
-              <h2 className="text-xs font-bold text-slate-900">Camellia AI Coach</h2>
+              <h2 className="text-xs font-bold text-slate-900">Allearna AI Coach</h2>
               <span className={`text-[10px] px-2 py-0.2 rounded-full font-medium ${
                 mode === "collaborative"
                   ? "bg-indigo-100 text-indigo-700"
@@ -64,7 +64,7 @@ export const CoachChat: React.FC<CoachChatProps> = ({
                 {mode === "collaborative" ? "Collaborative Mode" : "Student-led Mode"}
               </span>
             </div>
-            <p className="text-[10px] text-slate-500">Nudge budget: {profile.nudgeCountToday}/{profile.nudgeCapDaily} today (A8)</p>
+            <p className="text-[10px] text-slate-500">Gentle check-ins: {profile.nudgeCountToday}/{profile.nudgeCapDaily} today</p>
           </div>
         </div>
 
@@ -74,7 +74,7 @@ export const CoachChat: React.FC<CoachChatProps> = ({
             onClick={() => onSwitchMode(mode === "collaborative" ? "student_led" : "collaborative")}
             className="text-[11px] px-2.5 py-1 bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 rounded-lg font-medium shadow-2xs transition"
           >
-            Switch to {mode === "collaborative" ? "Student-led" : "Collaborative"} (R4)
+            Switch to {mode === "collaborative" ? "Student-led" : "Collaborative"}
           </button>
         </div>
       </div>
@@ -83,24 +83,24 @@ export const CoachChat: React.FC<CoachChatProps> = ({
       <div className="px-4 py-2 bg-indigo-50/30 border-b border-indigo-100/60 flex items-center justify-between text-xs overflow-x-auto gap-2">
         <button
           onClick={onOpenSyllabusModal}
-          className="text-[11px] px-2.5 py-1 bg-white border border-indigo-200 text-indigo-700 hover:bg-indigo-50 rounded-lg font-medium transition shrink-0"
+          className="text-[11px] px-2.5 py-1 bg-white border border-indigo-200 text-indigo-700 hover:bg-indigo-50 rounded-lg font-medium transition shrink-0 flex items-center gap-1"
         >
-          📄 Ingest Syllabus (O3)
+          📄 Import Syllabus
         </button>
         <button
           onClick={onTriggerWeeklyPlan}
           className="text-[11px] px-2.5 py-1 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg font-medium shadow-2xs transition shrink-0 flex items-center gap-1"
         >
           <Sparkles className="w-3 h-3" />
-          Draft Weekly Plan (P1)
+          Draft Weekly Plan
         </button>
         <button
           onClick={onFastForwardWeek}
           className="text-[11px] px-2.5 py-1 bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 rounded-lg font-medium transition shrink-0 flex items-center gap-1"
-          title="Simulate manager adding a shift or end-of-week reflection"
+          title="Simulate manager adding an unexpected shift or schedule change"
         >
           <RotateCcw className="w-3 h-3 text-slate-400" />
-          Fast-Forward (X4)
+          Simulate Schedule Shift
         </button>
       </div>
 
@@ -134,7 +134,7 @@ export const CoachChat: React.FC<CoachChatProps> = ({
               >
                 <p className="whitespace-pre-line">{msg.text}</p>
 
-                {/* "Why?" Explanation Toggle (X2) */}
+                {/* "Why?" Explanation Toggle */}
                 {msg.whyExplanation && (
                   <div className="mt-2 pt-2 border-t border-slate-200/60">
                     <button
@@ -144,7 +144,7 @@ export const CoachChat: React.FC<CoachChatProps> = ({
                       className="text-[10px] font-semibold text-indigo-600 hover:text-indigo-800 flex items-center gap-1"
                     >
                       <HelpCircle className="w-3 h-3" />
-                      {expandedWhyId === msg.id ? "Hide reasoning" : "Why this suggestion? (X2)"}
+                      {expandedWhyId === msg.id ? "Hide reasoning" : "Why this suggestion?"}
                     </button>
                     {expandedWhyId === msg.id && (
                       <p className="text-[11px] text-slate-600 mt-1 pl-4 border-l-2 border-indigo-400 italic">
