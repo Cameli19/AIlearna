@@ -1,0 +1,7 @@
+# Firebase App Hosting configuration
+# Keeps Cloud Run instances scaled to 0 when idle to stay well within the GCP free tier
+runConfig:
+  minInstances: 0
+  maxInstances: 2
+  memory: 512Mi
+  cpu: 1
