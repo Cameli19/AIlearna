@@ -1,0 +1,554 @@
+"use client";
+
+import React, { useState } from "react";
+import {
+  Sparkles,
+  User,
+  BookOpen,
+  Briefcase,
+  Clock,
+  CheckCircle2,
+  ArrowRight,
+  ArrowLeft,
+  X,
+  Plus,
+  Trash2,
+  Shield,
+  Zap,
+  Target
+} from "lucide-react";
+import { CoachMode, Course, FixedCommitment, StudentProfile } from "@/types/domain";
+
+interface OnboardingModalProps {
+  isOpen: boolean;
+  initialProfile: StudentProfile;
+  initialCourses: Course[];
+  initialCommitments: FixedCommitment[];
+  onComplete: (data: {
+    profile: StudentProfile;
+    courses: Course[];
+    commitments: FixedCommitment[];
+  }) => void;
+  onClose?: () => void;
+}
+
+export const OnboardingModal: React.FC<OnboardingModalProps> = ({
+  isOpen,
+  initialProfile,
+  initialCourses,
+  initialCommitments,
+  onComplete,
+  onClose
+}) => {
+  const [step, setStep] = useState<number>(1);
+
+  // Form State
+  const [name, setName] = useState(initialProfile.name === "Student" ? "" : initialProfile.name);
+  const [mode, setMode] = useState<CoachMode>(initialProfile.mode || "collaborative");
+  const [preferredTime, setPreferredTime] = useState<"morning" | "afternoon" | "evening" | "flexible">(
+    initialProfile.preferredStudyTime || "evening"
+  );
+  const [sessionCap, setSessionCap] = useState<number>(initialProfile.sessionCapMins || 90);
+  const [travelPadding, setTravelPadding] = useState<number>(initialProfile.travelPaddingMins || 15);
+
+  // Courses list
+  const [courses, setCourses] = useState<Course[]>(
+    initialCourses.length > 0
+      ? initialCourses
+      : [
+          { id: "c-1", code: "BIO 110", name: "Introductory Biology", color: "emerald", badgeLabel: "BIO" },
+          { id: "c-2", code: "CS 201", name: "Data Structures & Algorithms", color: "indigo", badgeLabel: "CS" },
+          { id: "c-3", code: "WRIT 101", name: "College Composition", color: "amber", badgeLabel: "WRIT" }
+        ]
+  );
+  const [newCourseCode, setNewCourseCode] = useState("");
+  const [newCourseName, setNewCourseName] = useState("");
+
+  // Commitments list
+  const [commitments, setCommitments] = useState<FixedCommitment[]>(
+    initialCommitments.length > 0
+      ? initialCommitments
+      : [
+          {
+            id: "comm-1",
+            title: "Campus Job / Barista Shift",
+            dayOfWeek: "Tue",
+            startTime: "14:00",
+            endTime: "18:00",
+            travelPaddingMinutes: 15,
+            locked: true,
+            category: "job"
+          },
+          {
+            id: "comm-2",
+            title: "Campus Job / Barista Shift",
+            dayOfWeek: "Thu",
+            startTime: "14:00",
+            endTime: "18:00",
+            travelPaddingMinutes: 15,
+            locked: true,
+            category: "job"
+          }
+        ]
+  );
+  const [newCommTitle, setNewCommTitle] = useState("");
+  const [newCommDay, setNewCommDay] = useState<any>("Mon");
+  const [newCommStart, setNewCommStart] = useState("09:00");
+  const [newCommEnd, setNewCommEnd] = useState("12:00");
+  const [newCommCat, setNewCommCat] = useState<"job" | "class" | "obligation">("class");
+
+  if (!isOpen) return null;
+
+  const handleAddCourse = () => {
+    if (!newCourseName.trim()) return;
+    const colors = ["indigo", "emerald", "violet", "amber", "rose", "cyan"];
+    const randomColor = colors[courses.length % colors.length];
+    const code = newCourseCode.trim() || `CRS ${courses.length + 1}`;
+    setCourses([
+      ...courses,
+      {
+        id: `c-${Date.now()}`,
+        code,
+        name: newCourseName.trim(),
+        color: randomColor,
+        badgeLabel: code.split(" ")[0] || "CRS"
+      }
+    ]);
+    setNewCourseCode("");
+    setNewCourseName("");
+  };
+
+  const handleRemoveCourse = (id: string) => {
+    setCourses(courses.filter((c) => c.id !== id));
+  };
+
+  const handleAddCommitment = () => {
+    if (!newCommTitle.trim()) return;
+    setCommitments([
+      ...commitments,
+      {
+        id: `comm-${Date.now()}`,
+        title: newCommTitle.trim(),
+        dayOfWeek: newCommDay,
+        startTime: newCommStart,
+        endTime: newCommEnd,
+        travelPaddingMinutes: travelPadding,
+        locked: true,
+        category: newCommCat
+      }
+    ]);
+    setNewCommTitle("");
+  };
+
+  const handleRemoveCommitment = (id: string) => {
+    setCommitments(commitments.filter((c) => c.id !== id));
+  };
+
+  const handleFinish = () => {
+    const updatedProfile: StudentProfile = {
+      ...initialProfile,
+      name: name.trim() || "Student",
+      mode,
+      preferredStudyTime: preferredTime,
+      sessionCapMins: sessionCap,
+      travelPaddingMins: travelPadding,
+      hasCompletedOnboarding: true,
+      activeJourneyStage: 2
+    };
+
+    onComplete({
+      profile: updatedProfile,
+      courses,
+      commitments
+    });
+  };
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
+      <div className="relative w-full max-w-2xl bg-white rounded-3xl shadow-2xl border border-slate-200 overflow-hidden flex flex-col max-h-[92vh] animate-in fade-in zoom-in-95 duration-200">
+        {/* Header with Step Indicator */}
+        <div className="px-6 py-4 border-b border-slate-100 bg-gradient-to-r from-indigo-50/70 via-white to-slate-50/50 flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <div className="w-9 h-9 rounded-2xl bg-indigo-600 flex items-center justify-center text-white shadow-md shadow-indigo-200">
+              <Sparkles className="w-5 h-5" />
+            </div>
+            <div>
+              <h2 className="text-base font-bold text-slate-900">Welcome to Allearna</h2>
+              <p className="text-xs text-slate-500">Step {step} of 4 • Student Onboarding</p>
+            </div>
+          </div>
+
+          {onClose && (
+            <button
+              onClick={onClose}
+              className="p-1.5 text-slate-400 hover:text-slate-600 rounded-xl hover:bg-slate-100 transition"
+              title="Close"
+            >
+              <X className="w-5 h-5" />
+            </button>
+          )}
+        </div>
+
+        {/* Progress Bar */}
+        <div className="w-full bg-slate-100 h-1.5">
+          <div
+            className="bg-gradient-to-r from-indigo-600 to-violet-600 h-1.5 transition-all duration-300"
+            style={{ width: `${(step / 4) * 100}%` }}
+          />
+        </div>
+
+        {/* Modal Body */}
+        <div className="p-6 overflow-y-auto flex-1 text-xs text-slate-700 space-y-6">
+          {/* STEP 1: Name & Coaching Mode */}
+          {step === 1 && (
+            <div className="space-y-5">
+              <div className="space-y-1">
+                <h3 className="text-sm font-bold text-slate-900">Let&apos;s personalize your coaching experience</h3>
+                <p className="text-xs text-slate-500">
+                  Allearna adapts to your specific executive-functioning style. Tell us your name and how you&apos;d like to collaborate.
+                </p>
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-800 mb-1.5">What should Allearna call you?</label>
+                <input
+                  type="text"
+                  placeholder="Enter your first name (e.g. Maya, Jordan, Alex)"
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  className="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500/20 font-medium"
+                />
+              </div>
+
+              <div className="space-y-3 pt-2">
+                <label className="block text-xs font-semibold text-slate-800">
+                  Choose your coaching mode:
+                </label>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                  {/* Collaborative Mode */}
+                  <div
+                    onClick={() => setMode("collaborative")}
+                    className={`cursor-pointer rounded-2xl p-4 border-2 transition relative flex flex-col justify-between ${
+                      mode === "collaborative"
+                        ? "border-indigo-600 bg-indigo-50/40 shadow-xs"
+                        : "border-slate-200 hover:border-slate-300 bg-white"
+                    }`}
+                  >
+                    <div>
+                      <div className="flex items-center justify-between mb-2">
+                        <span className="text-xs font-bold text-indigo-900 flex items-center gap-1.5">
+                          <Zap className="w-4 h-4 text-indigo-600" />
+                          Collaborative Mode
+                        </span>
+                        {mode === "collaborative" && (
+                          <CheckCircle2 className="w-4 h-4 text-indigo-600" />
+                        )}
+                      </div>
+                      <p className="text-[11px] text-slate-600 leading-relaxed">
+                        <strong>Coach drafts, you approve.</strong> Allearna breaks down your assignments and generates weekly study schedule drafts for your review.
+                      </p>
+                    </div>
+                    <span className="mt-3 text-[10px] font-semibold text-indigo-700 bg-indigo-100/70 px-2.5 py-1 rounded-lg w-fit">
+                      Recommended for structure & preventing procrastination
+                    </span>
+                  </div>
+
+                  {/* Student-Led Mode */}
+                  <div
+                    onClick={() => setMode("student_led")}
+                    className={`cursor-pointer rounded-2xl p-4 border-2 transition relative flex flex-col justify-between ${
+                      mode === "student_led"
+                        ? "border-emerald-600 bg-emerald-50/40 shadow-xs"
+                        : "border-slate-200 hover:border-slate-300 bg-white"
+                    }`}
+                  >
+                    <div>
+                      <div className="flex items-center justify-between mb-2">
+                        <span className="text-xs font-bold text-emerald-900 flex items-center gap-1.5">
+                          <Target className="w-4 h-4 text-emerald-600" />
+                          Student-Led Mode
+                        </span>
+                        {mode === "student_led" && (
+                          <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+                        )}
+                      </div>
+                      <p className="text-[11px] text-slate-600 leading-relaxed">
+                        <strong>You draft, coach audits.</strong> You author your own time blocks on the calendar. Allearna audits your plan for marathon study blocks (&gt;90m) and missing travel padding.
+                      </p>
+                    </div>
+                    <span className="mt-3 text-[10px] font-semibold text-emerald-800 bg-emerald-100/80 px-2.5 py-1 rounded-lg w-fit">
+                      Builds independent executive-functioning habits
+                    </span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* STEP 2: Courses */}
+          {step === 2 && (
+            <div className="space-y-4">
+              <div className="space-y-1">
+                <h3 className="text-sm font-bold text-slate-900">What courses are you enrolled in this term?</h3>
+                <p className="text-xs text-slate-500">
+                  Add your current classes. You can always edit or import syllabus documents later.
+                </p>
+              </div>
+
+              {/* Course list */}
+              <div className="space-y-2 max-h-48 overflow-y-auto">
+                {courses.map((c) => (
+                  <div
+                    key={c.id}
+                    className="p-3 bg-slate-50 border border-slate-200/80 rounded-xl flex items-center justify-between"
+                  >
+                    <div className="flex items-center gap-2.5">
+                      <span className="w-2.5 h-2.5 rounded-full bg-indigo-500 shrink-0" />
+                      <div>
+                        <span className="font-bold text-slate-900 mr-2">{c.code}</span>
+                        <span className="text-slate-600">{c.name}</span>
+                      </div>
+                    </div>
+                    <button
+                      onClick={() => handleRemoveCourse(c.id)}
+                      className="text-slate-400 hover:text-rose-600 p-1"
+                      title="Remove course"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  </div>
+                ))}
+                {courses.length === 0 && (
+                  <p className="text-slate-400 italic py-2">No courses added yet. Add one below!</p>
+                )}
+              </div>
+
+              {/* Quick Add Course */}
+              <div className="p-3 bg-indigo-50/40 rounded-2xl border border-indigo-100 space-y-2">
+                <span className="font-semibold text-indigo-900 text-xs">Add a Course</span>
+                <div className="flex gap-2">
+                  <input
+                    type="text"
+                    placeholder="Code (e.g. MATH 150)"
+                    value={newCourseCode}
+                    onChange={(e) => setNewCourseCode(e.target.value)}
+                    className="w-1/3 px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs"
+                  />
+                  <input
+                    type="text"
+                    placeholder="Course Name (e.g. Calculus I)"
+                    value={newCourseName}
+                    onChange={(e) => setNewCourseName(e.target.value)}
+                    onKeyDown={(e) => e.key === "Enter" && handleAddCourse()}
+                    className="flex-1 px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs"
+                  />
+                  <button
+                    onClick={handleAddCourse}
+                    className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-xl text-xs transition flex items-center gap-1"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    Add
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* STEP 3: Fixed Commitments & Work Shifts */}
+          {step === 3 && (
+            <div className="space-y-4">
+              <div className="space-y-1">
+                <h3 className="text-sm font-bold text-slate-900">Your fixed life commitments & work shifts</h3>
+                <p className="text-xs text-slate-500">
+                  Fixed commitments (job shifts, lectures, sports, caregiving) are locked on your calendar. Allearna will never schedule over them or allow cramming to erase them.
+                </p>
+              </div>
+
+              {/* Commitments list */}
+              <div className="space-y-2 max-h-44 overflow-y-auto">
+                {commitments.map((c) => (
+                  <div
+                    key={c.id}
+                    className="p-3 bg-slate-50 border border-slate-200/80 rounded-xl flex items-center justify-between"
+                  >
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <span className="font-semibold text-slate-900">{c.title}</span>
+                        <span className="text-[10px] uppercase font-bold px-1.5 py-0.5 rounded bg-slate-200 text-slate-700">
+                          {c.category}
+                        </span>
+                      </div>
+                      <p className="text-[11px] text-slate-500 mt-0.5">
+                        {c.dayOfWeek} {c.startTime}–{c.endTime} • {c.travelPaddingMinutes}m buffer
+                      </p>
+                    </div>
+                    <button
+                      onClick={() => handleRemoveCommitment(c.id)}
+                      className="text-slate-400 hover:text-rose-600 p-1"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  </div>
+                ))}
+                {commitments.length === 0 && (
+                  <p className="text-slate-400 italic py-2">No fixed commitments added yet.</p>
+                )}
+              </div>
+
+              {/* Add Commitment Mini Form */}
+              <div className="p-3.5 bg-slate-50 border border-slate-200 rounded-2xl space-y-2.5">
+                <span className="font-semibold text-slate-900 text-xs">Add Job Shift or Class</span>
+                <div className="grid grid-cols-1 sm:grid-cols-4 gap-2">
+                  <input
+                    type="text"
+                    placeholder="Title (e.g. Barista Shift)"
+                    value={newCommTitle}
+                    onChange={(e) => setNewCommTitle(e.target.value)}
+                    className="sm:col-span-2 px-3 py-1.5 bg-white border border-slate-200 rounded-xl text-xs"
+                  />
+                  <select
+                    value={newCommDay}
+                    onChange={(e) => setNewCommDay(e.target.value as any)}
+                    className="px-2.5 py-1.5 bg-white border border-slate-200 rounded-xl text-xs"
+                  >
+                    {["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((d) => (
+                      <option key={d} value={d}>{d}</option>
+                    ))}
+                  </select>
+                  <select
+                    value={newCommCat}
+                    onChange={(e) => setNewCommCat(e.target.value as any)}
+                    className="px-2.5 py-1.5 bg-white border border-slate-200 rounded-xl text-xs"
+                  >
+                    <option value="job">Job / Work</option>
+                    <option value="class">Class / Lecture</option>
+                    <option value="obligation">Obligation</option>
+                  </select>
+                </div>
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <span className="text-[11px] text-slate-500">Hours:</span>
+                    <input
+                      type="time"
+                      value={newCommStart}
+                      onChange={(e) => setNewCommStart(e.target.value)}
+                      className="px-2 py-1 bg-white border border-slate-200 rounded-lg text-xs"
+                    />
+                    <span>–</span>
+                    <input
+                      type="time"
+                      value={newCommEnd}
+                      onChange={(e) => setNewCommEnd(e.target.value)}
+                      className="px-2 py-1 bg-white border border-slate-200 rounded-lg text-xs"
+                    />
+                  </div>
+                  <button
+                    onClick={handleAddCommitment}
+                    className="px-4 py-1.5 bg-slate-900 text-white font-semibold rounded-xl text-xs hover:bg-slate-800 transition"
+                  >
+                    Add Commitment
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* STEP 4: Preferences & Launch */}
+          {step === 4 && (
+            <div className="space-y-5">
+              <div className="space-y-1">
+                <h3 className="text-sm font-bold text-slate-900">Your study rhythm & guardrails</h3>
+                <p className="text-xs text-slate-500">
+                  Set cognitive focus caps and preferred study windows so your schedule remains realistic and humane.
+                </p>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-2">
+                  <label className="block text-xs font-semibold text-slate-800">
+                    Preferred Focus Window
+                  </label>
+                  <select
+                    value={preferredTime}
+                    onChange={(e) => setPreferredTime(e.target.value as any)}
+                    className="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs"
+                  >
+                    <option value="morning">Morning (8 AM – 12 PM)</option>
+                    <option value="afternoon">Afternoon (12 PM – 5 PM)</option>
+                    <option value="evening">Evening (5 PM – 9 PM)</option>
+                    <option value="flexible">Flexible (Any available gap)</option>
+                  </select>
+                  <p className="text-[10px] text-slate-500">
+                    Allearna will prioritize scheduling study blocks during your peak energy hours.
+                  </p>
+                </div>
+
+                <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-2">
+                  <label className="block text-xs font-semibold text-slate-800">
+                    Maximum Study Session Cap
+                  </label>
+                  <select
+                    value={sessionCap}
+                    onChange={(e) => setSessionCap(Number(e.target.value))}
+                    className="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs"
+                  >
+                    <option value={45}>45 Minutes (High focus, frequent breaks)</option>
+                    <option value={60}>60 Minutes (Balanced standard)</option>
+                    <option value={90}>90 Minutes (Recommended cognitive max)</option>
+                  </select>
+                  <p className="text-[10px] text-slate-500">
+                    Sessions longer than 90m trigger cognitive fatigue and diminishing returns.
+                  </p>
+                </div>
+              </div>
+
+              {/* Ready summary banner */}
+              <div className="p-4 rounded-2xl bg-gradient-to-r from-indigo-500 to-violet-600 text-white space-y-1.5 shadow-sm">
+                <div className="flex items-center gap-2 font-bold text-sm">
+                  <CheckCircle2 className="w-4 h-4 text-emerald-300" />
+                  <span>All Set, {name || "Student"}!</span>
+                </div>
+                <p className="text-xs text-indigo-100 leading-relaxed">
+                  You are starting in <strong className="text-white capitalize">{mode === "collaborative" ? "Collaborative" : "Student-Led"} Mode</strong> with {courses.length} courses and {commitments.length} fixed life commitments. Click below to enter your workspace.
+                </p>
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* Modal Footer Controls */}
+        <div className="px-6 py-4 bg-slate-50 border-t border-slate-100 flex items-center justify-between">
+          {step > 1 ? (
+            <button
+              onClick={() => setStep(step - 1)}
+              className="px-4 py-2 border border-slate-200 hover:bg-slate-100 text-slate-700 font-semibold rounded-xl text-xs transition flex items-center gap-1.5"
+            >
+              <ArrowLeft className="w-3.5 h-3.5" />
+              Back
+            </button>
+          ) : (
+            <div />
+          )}
+
+          {step < 4 ? (
+            <button
+              onClick={() => setStep(step + 1)}
+              className="px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-xl text-xs shadow-md shadow-indigo-200 transition flex items-center gap-1.5"
+            >
+              Next Step
+              <ArrowRight className="w-3.5 h-3.5" />
+            </button>
+          ) : (
+            <button
+              onClick={handleFinish}
+              className="px-6 py-2.5 bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-700 hover:to-violet-700 text-white font-bold rounded-xl text-xs shadow-md shadow-indigo-200 transition flex items-center gap-1.5"
+            >
+              Start Planning
+              <Sparkles className="w-3.5 h-3.5" />
+            </button>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+};

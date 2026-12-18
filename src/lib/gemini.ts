@@ -10,4 +10,5 @@ export function getGeminiClient(): GoogleGenAI | null {
 }
 
 // Current supported models according to official skill guidance
-export const GEMINI_MODEL = "gemini-4-hydrogen";
+// Use gemini-3.5-flash-lite for ultra-fast conversational latency (< 3 seconds)
+export const GEMINI_MODEL = process.env.GEMINI_MODEL || "gemini-3.5-flash-lite";

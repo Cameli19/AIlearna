@@ -112,6 +112,7 @@ export interface CoachMessage {
   text: string;
   timestamp: string;
   stage?: number;
+  reasoning?: string; // AI coach visible reasoning process
   whyExplanation?: string; // (X2)
   actions?: {
     id: string;
