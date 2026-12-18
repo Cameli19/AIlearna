@@ -5,25 +5,26 @@ import {
   Shield,
   RotateCcw,
   Sparkles,
-  UserCheck,
-  CheckCircle2,
   Calendar,
   Layers,
   HelpCircle,
   AlertTriangle,
-  HeartHandshake,
   Settings,
   Plus,
   Trash2,
   X,
   BookOpen,
   Briefcase,
-  Flame,
-  Compass,
   Play,
   Zap,
   Coffee,
-  GraduationCap
+  GraduationCap,
+  MessageSquare,
+  Bell,
+  Clock,
+  ArrowRight,
+  Columns,
+  Compass
 } from "lucide-react";
 import {
   CoachMode,
@@ -34,7 +35,10 @@ import {
   StudyBlock,
   CoachMessage,
   PlanDiffPreviewData,
-  SyllabusCandidateItem
+  SyllabusCandidateItem,
+  AgenticActionPayload,
+  IfThenPlan,
+  WOOPGoal
 } from "@/types/domain";
 import {
   generateDeterministicSchedule,
@@ -54,149 +58,244 @@ import { ScheduleAdjustModal } from "@/components/ScheduleAdjustModal";
 import { WeeklyReflectModal } from "@/components/WeeklyReflectModal";
 
 export default function Home() {
-  // 1. Core State (Initialized for realistic student use without persona template locks)
-  const [profile, setProfile] = useState<StudentProfile>({
-    name: "Alex",
-    mode: "collaborative",
-    sessionCapMins: 90,
-    travelPaddingMins: 15,
-    bufferPct: 12,
-    preferredStudyTime: "evening",
-    nudgeCountToday: 0,
-    nudgeCapDaily: 1,
-    consecutiveDeclines: 0,
-    hasCompletedOnboarding: true,
-    activeJourneyStage: 3
+  // 1. Core State
+  // Check if onboarding completed; if not, initialize clean slate without pre-filled names or courses
+  const [profile, setProfile] = useState<StudentProfile>(() => {
+    if (typeof window !== "undefined") {
+      const onboarded = localStorage.getItem("allearna_onboarding_completed");
+      if (onboarded) {
+        return {
+          name: "Alex",
+          mode: "collaborative",
+          sessionCapMins: 90,
+          travelPaddingMins: 15,
+          bufferPct: 12,
+          preferredStudyTime: "evening",
+          nudgeCountToday: 0,
+          nudgeCapDaily: 1,
+          consecutiveDeclines: 0,
+          hasCompletedOnboarding: true,
+          activeJourneyStage: 3
+        };
+      }
+    }
+    // Clean initial slate
+    return {
+      name: "",
+      mode: "collaborative",
+      sessionCapMins: 90,
+      travelPaddingMins: 15,
+      bufferPct: 12,
+      preferredStudyTime: "evening",
+      nudgeCountToday: 0,
+      nudgeCapDaily: 1,
+      consecutiveDeclines: 0,
+      hasCompletedOnboarding: false,
+      activeJourneyStage: 1
+    };
   });
 
-  const [courses, setCourses] = useState<Course[]>([
-    { id: "c1", name: "CS 201: Data Structures", code: "CS 201", color: "indigo", badgeLabel: "CS201" },
-    { id: "c2", name: "BIO 110: Cellular Biology", code: "BIO 110", color: "emerald", badgeLabel: "BIO110" },
-    { id: "c3", name: "WRIT 102: Academic Research", code: "WRIT 102", color: "amber", badgeLabel: "WRIT" }
-  ]);
-
-  const [commitments, setCommitments] = useState<FixedCommitment[]>([
-    {
-      id: "fc-1",
-      title: "Campus Job / Barista Shift",
-      dayOfWeek: "Mon",
-      startTime: "16:00",
-      endTime: "20:00",
-      travelPaddingMinutes: 15,
-      locked: true,
-      category: "job"
-    },
-    {
-      id: "fc-2",
-      title: "Campus Job / Barista Shift",
-      dayOfWeek: "Wed",
-      startTime: "16:00",
-      endTime: "20:00",
-      travelPaddingMinutes: 15,
-      locked: true,
-      category: "job"
-    },
-    {
-      id: "fc-3",
-      title: "CS 201 Lecture",
-      dayOfWeek: "Tue",
-      startTime: "10:00",
-      endTime: "11:30",
-      travelPaddingMinutes: 15,
-      locked: true,
-      category: "class"
-    },
-    {
-      id: "fc-4",
-      title: "CS 201 Lecture",
-      dayOfWeek: "Thu",
-      startTime: "10:00",
-      endTime: "11:30",
-      travelPaddingMinutes: 15,
-      locked: true,
-      category: "class"
+  const [courses, setCourses] = useState<Course[]>(() => {
+    if (typeof window !== "undefined") {
+      const onboarded = localStorage.getItem("allearna_onboarding_completed");
+      if (onboarded) {
+        return [
+          { id: "c1", name: "CS 201: Data Structures", code: "CS 201", color: "indigo", badgeLabel: "CS201" },
+          { id: "c2", name: "BIO 110: Cellular Biology", code: "BIO 110", color: "emerald", badgeLabel: "BIO110" },
+          { id: "c3", name: "WRIT 102: Academic Research", code: "WRIT 102", color: "amber", badgeLabel: "WRIT" }
+        ];
+      }
     }
-  ]);
+    return [];
+  });
 
-  const [assignments, setAssignments] = useState<Assignment[]>([
-    {
-      id: "as-1",
-      courseId: "c2",
-      title: "Biology Lab Report: Cellular Respiration",
-      dueDate: "2026-10-23",
-      dueDay: "Fri",
-      dueTime: "23:59",
-      estimatedTotalMins: 270,
-      status: "scheduled",
-      steps: [
-        { id: "s1-1", assignmentId: "as-1", title: "Analyze and plot raw spectrophotometer data", estimatedMins: 60, status: "done", actualTimeCheck: "about", order: 1 },
-        { id: "s1-2", assignmentId: "as-1", title: "Draft Methods and Materials sections", estimatedMins: 75, status: "todo", order: 2 },
-        { id: "s1-3", assignmentId: "as-1", title: "Write Results, Discussion & Error Analysis", estimatedMins: 90, status: "todo", order: 3 },
-        { id: "s1-4", assignmentId: "as-1", title: "Review lab rubric and format citations", estimatedMins: 45, status: "todo", order: 4 }
-      ]
-    },
-    {
-      id: "as-2",
-      courseId: "c1",
-      title: "CS 201 Midterm Study: Trees & Graphs",
-      dueDate: "2026-10-22",
-      dueDay: "Thu",
-      dueTime: "10:00",
-      estimatedTotalMins: 210,
-      status: "scheduled",
-      steps: [
-        { id: "s2-1", assignmentId: "as-2", title: "Review Binary Search Tree traversal algorithms", estimatedMins: 60, status: "done", actualTimeCheck: "about", order: 1 },
-        { id: "s2-2", assignmentId: "as-2", title: "Solve practice problems: BFS, DFS & Dijkstra", estimatedMins: 90, status: "todo", order: 2 },
-        { id: "s2-3", assignmentId: "as-2", title: "Self-timed practice exam under exam conditions", estimatedMins: 60, status: "todo", order: 3 }
-      ]
+  const [commitments, setCommitments] = useState<FixedCommitment[]>(() => {
+    if (typeof window !== "undefined") {
+      const onboarded = localStorage.getItem("allearna_onboarding_completed");
+      if (onboarded) {
+        return [
+          {
+            id: "fc-1",
+            title: "Campus Job / Barista Shift",
+            dayOfWeek: "Mon",
+            startTime: "16:00",
+            endTime: "20:00",
+            travelPaddingMinutes: 15,
+            locked: true,
+            category: "job"
+          },
+          {
+            id: "fc-2",
+            title: "Campus Job / Barista Shift",
+            dayOfWeek: "Wed",
+            startTime: "16:00",
+            endTime: "20:00",
+            travelPaddingMinutes: 15,
+            locked: true,
+            category: "job"
+          },
+          {
+            id: "fc-3",
+            title: "CS 201 Lecture",
+            dayOfWeek: "Tue",
+            startTime: "10:00",
+            endTime: "11:30",
+            travelPaddingMinutes: 15,
+            locked: true,
+            category: "class"
+          },
+          {
+            id: "fc-4",
+            title: "CS 201 Lecture",
+            dayOfWeek: "Thu",
+            startTime: "10:00",
+            endTime: "11:30",
+            travelPaddingMinutes: 15,
+            locked: true,
+            category: "class"
+          }
+        ];
+      }
     }
-  ]);
+    return [];
+  });
 
-  const [studyBlocks, setStudyBlocks] = useState<StudyBlock[]>([
-    {
-      id: "sb-1",
-      assignmentId: "as-2",
-      stepId: "s2-2",
-      title: "CS 201: Practice BFS/DFS Problems",
-      courseId: "c1",
-      dayOfWeek: "Tue",
-      startTime: "14:00",
-      endTime: "15:30",
-      durationMins: 90
-    },
-    {
-      id: "sb-2",
-      assignmentId: "as-1",
-      stepId: "s1-2",
-      title: "Bio Lab: Draft Methods & Materials",
-      courseId: "c2",
-      dayOfWeek: "Wed",
-      startTime: "13:00",
-      endTime: "14:15",
-      durationMins: 75
-    },
-    {
-      id: "sb-rest",
-      title: "Protected Rest / Family Downtime",
-      dayOfWeek: "Sun",
-      startTime: "09:00",
-      endTime: "21:00",
-      durationMins: 720,
-      isProtectedRest: true
+  const [assignments, setAssignments] = useState<Assignment[]>(() => {
+    if (typeof window !== "undefined") {
+      const onboarded = localStorage.getItem("allearna_onboarding_completed");
+      if (onboarded) {
+        return [
+          {
+            id: "as-1",
+            courseId: "c2",
+            title: "Biology Lab Report: Cellular Respiration",
+            dueDate: "2026-10-23",
+            dueDay: "Fri",
+            dueTime: "23:59",
+            estimatedTotalMins: 270,
+            status: "scheduled",
+            steps: [
+              { id: "s1-1", assignmentId: "as-1", title: "Analyze and plot raw spectrophotometer data", estimatedMins: 60, status: "done", actualTimeCheck: "about", order: 1 },
+              { id: "s1-2", assignmentId: "as-1", title: "Draft Methods and Materials sections", estimatedMins: 75, status: "todo", order: 2 },
+              { id: "s1-3", assignmentId: "as-1", title: "Write Results, Discussion & Error Analysis", estimatedMins: 90, status: "todo", order: 3 },
+              { id: "s1-4", assignmentId: "as-1", title: "Review lab rubric and format citations", estimatedMins: 45, status: "todo", order: 4 }
+            ]
+          },
+          {
+            id: "as-2",
+            courseId: "c1",
+            title: "CS 201 Midterm Study: Trees & Graphs",
+            dueDate: "2026-10-22",
+            dueDay: "Thu",
+            dueTime: "10:00",
+            estimatedTotalMins: 210,
+            status: "scheduled",
+            steps: [
+              { id: "s2-1", assignmentId: "as-2", title: "Review Binary Search Tree traversal algorithms", estimatedMins: 60, status: "done", actualTimeCheck: "about", order: 1 },
+              { id: "s2-2", assignmentId: "as-2", title: "Solve practice problems: BFS, DFS & Dijkstra", estimatedMins: 90, status: "todo", order: 2 },
+              { id: "s2-3", assignmentId: "as-2", title: "Self-timed practice exam under exam conditions", estimatedMins: 60, status: "todo", order: 3 }
+            ]
+          }
+        ];
+      }
     }
-  ]);
+    return [];
+  });
 
-  // 2. Navigation & Interactive Modals State
+  const [studyBlocks, setStudyBlocks] = useState<StudyBlock[]>(() => {
+    if (typeof window !== "undefined") {
+      const onboarded = localStorage.getItem("allearna_onboarding_completed");
+      if (onboarded) {
+        return [
+          {
+            id: "sb-1",
+            assignmentId: "as-2",
+            stepId: "s2-2",
+            title: "CS 201: Practice BFS/DFS Problems",
+            courseId: "c1",
+            dayOfWeek: "Tue",
+            startTime: "14:00",
+            endTime: "15:30",
+            durationMins: 90
+          },
+          {
+            id: "sb-2",
+            assignmentId: "as-1",
+            stepId: "s1-2",
+            title: "Bio Lab: Draft Methods & Materials",
+            courseId: "c2",
+            dayOfWeek: "Wed",
+            startTime: "13:00",
+            endTime: "14:15",
+            durationMins: 75
+          },
+          {
+            id: "sb-rest",
+            title: "Protected Rest / Downtime",
+            dayOfWeek: "Sun",
+            startTime: "09:00",
+            endTime: "21:00",
+            durationMins: 720,
+            isProtectedRest: true
+          }
+        ];
+      }
+    }
+    return [];
+  });
+
+  // 2. Navigation State: Dedicated Tabs to eliminate clutter
+  const [mainTab, setMainTab] = useState<"coach" | "schedule" | "tasks">("coach");
+  const [coachSidePane, setCoachSidePane] = useState<"none" | "schedule" | "tasks">("none");
   const [activePage, setActivePage] = useState<"dashboard" | "focus">("dashboard");
+
+  // Notifications & Reminders System
+  const [activeNotification, setActiveNotification] = useState<{
+    id: string;
+    title: string;
+    message: string;
+    blockId?: string;
+  } | null>(null);
+
+  // Modals State
   const [pendingDiff, setPendingDiff] = useState<PlanDiffPreviewData | null>(null);
   const [isPrivacyOpen, setIsPrivacyOpen] = useState(false);
   const [isSyllabusOpen, setIsSyllabusOpen] = useState(false);
   const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
-
-  // Modal States
   const [isOnboardingOpen, setIsOnboardingOpen] = useState(false);
   const [isAdjustOpen, setIsAdjustOpen] = useState(false);
   const [isReflectOpen, setIsReflectOpen] = useState(false);
+  const [isCoachLoading, setIsCoachLoading] = useState(false);
+
+  // Customization Form State
+  const [newCourseName, setNewCourseName] = useState("");
+  const [newCourseCode, setNewCourseCode] = useState("");
+  const [newCourseColor, setNewCourseColor] = useState("indigo");
+  const [newCommTitle, setNewCommTitle] = useState("");
+  const [newCommDay, setNewCommDay] = useState<any>("Tue");
+  const [newCommStart, setNewCommStart] = useState("14:00");
+  const [newCommEnd, setNewCommEnd] = useState("17:00");
+  const [newCommTravel, setNewCommTravel] = useState(15);
+  const [newCommCat, setNewCommCat] = useState<"job" | "class" | "obligation">("class");
+
+  // 3. Conversation Messages Stream
+  const [messages, setMessages] = useState<CoachMessage[]>(() => {
+    return [
+      {
+        id: "msg-1",
+        sender: "coach",
+        text: "Hello! I'm Allearna, your AI collegiate time-management and executive functioning coach. I'm here to help you deconstruct assignments, protect your locked commitments, and keep study sessions paced and manageable. How can I help you organize your week?",
+        timestamp: "Just now",
+        reasoning: "Initialized Allearna coaching environment. Ready to scaffold student autonomy without pressure.",
+        whyExplanation: "Treating work shifts and classes as immutable anchors prevents creating fragile, over-ambitious study plans.",
+        actions: [
+          { id: "act-1", label: "Draft my weekly plan", variant: "primary" },
+          { id: "act-2", label: "Start a focus session", variant: "secondary" },
+          { id: "act-3", label: "Break down an assignment", variant: "subtle" }
+        ]
+      }
+    ];
+  });
 
   // Automatically trigger onboarding wizard for first-time visitors
   useEffect(() => {
@@ -208,37 +307,35 @@ export default function Home() {
     }
   }, []);
 
-  // Coach Chat Loading State
-  const [isCoachLoading, setIsCoachLoading] = useState(false);
+  // Periodic Reminder / Study Block notification check
+  useEffect(() => {
+    const checkScheduleReminders = () => {
+      const days = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+      const now = new Date();
+      const currentDay = days[now.getDay()];
+      const currentMins = now.getHours() * 60 + now.getMinutes();
 
-  // Customization Form State
-  const [newCourseName, setNewCourseName] = useState("");
-  const [newCourseCode, setNewCourseCode] = useState("");
-  const [newCourseColor, setNewCourseColor] = useState("indigo");
+      // Find any study block starting within 15 minutes or currently ongoing
+      const upcomingBlock = studyBlocks.find((b) => {
+        if (b.isProtectedRest) return false;
+        if (b.dayOfWeek !== currentDay) return false;
+        const startMins = timeToMinutes(b.startTime);
+        return currentMins >= startMins - 15 && currentMins <= startMins + 15;
+      });
 
-  const [newCommTitle, setNewCommTitle] = useState("");
-  const [newCommDay, setNewCommDay] = useState<any>("Tue");
-  const [newCommStart, setNewCommStart] = useState("14:00");
-  const [newCommEnd, setNewCommEnd] = useState("17:00");
-  const [newCommTravel, setNewCommTravel] = useState(15);
-  const [newCommCat, setNewCommCat] = useState<"job" | "class" | "obligation">("class");
+      if (upcomingBlock && (!activeNotification || activeNotification.blockId !== upcomingBlock.id)) {
+        setActiveNotification({
+          id: `notif-${upcomingBlock.id}`,
+          title: `Study Session: ${upcomingBlock.title}`,
+          message: `Scheduled today from ${upcomingBlock.startTime} to ${upcomingBlock.endTime} (${upcomingBlock.durationMins}m). Ready to focus?`,
+          blockId: upcomingBlock.id
+        });
+      }
+    };
 
-  // 3. Conversation Messages Stream
-  const [messages, setMessages] = useState<CoachMessage[]>([
-    {
-      id: "msg-1",
-      sender: "coach",
-      text: "Hello Alex! I'm Allearna, your AI time-management coach. Your work shifts and lectures are locked as non-negotiable anchors. We have your Biology Lab Report due Friday and CS Midterm on Thursday. How would you like to organize your week?",
-      timestamp: "Just now",
-      reasoning: "Loaded Alex's schedule with 4 fixed commitments and 2 active course milestones. Capped focus blocks at 90m and preserved Sunday rest.",
-      whyExplanation: "Treating work shifts and classes as immutable prevents creating fragile, over-ambitious study plans.",
-      actions: [
-        { id: "act-1", label: "Draft my weekly plan", variant: "primary" },
-        { id: "act-2", label: "Start a focus session", variant: "secondary" },
-        { id: "act-3", label: "Break down lab report", variant: "subtle" }
-      ]
-    }
-  ]);
+    const interval = setInterval(checkScheduleReminders, 60000);
+    return () => clearInterval(interval);
+  }, [studyBlocks, activeNotification]);
 
   // Handle Mode Switch
   const handleSwitchMode = (newMode: CoachMode) => {
@@ -250,7 +347,7 @@ export default function Home() {
         sender: "coach",
         text: `Switched to ${newMode === "collaborative" ? "Collaborative" : "Student-Led"} Mode. ${
           newMode === "collaborative"
-            ? "I'll draft suggestions and estimates for your review and approval."
+            ? "I'll draft suggestions, breakdowns, and estimates for your review and approval."
             : "You author your own time blocks, and I'll audit them for pacing, missing travel padding, and burnout risks."
         }`,
         timestamp: "Just now",
@@ -298,17 +395,18 @@ export default function Home() {
     setPendingDiff({
       id: `plan-${Date.now()}`,
       title: "Proposed Weekly Study Schedule",
-      summary: `I've mapped out ${diffs.length} study sessions for your upcoming assignments. All classes, work shifts, and Sunday rest remain protected.`,
+      summary: `I've mapped out ${diffs.length} study sessions for your upcoming assignments. You can adjust the days and times below before approving.`,
       diffs,
       proposedBlocks: scheduledBlocks,
       overloadWarning
     });
   };
 
-  // Plan Diff Approval Gate: Human-in-the-Loop Confirmation
-  const handleApprovePlanDiff = () => {
+  // Plan Diff Approval Gate: Supports user-customized adjustments from modal
+  const handleApprovePlanDiff = (adjustedBlocks?: StudyBlock[]) => {
     if (!pendingDiff) return;
-    setStudyBlocks(pendingDiff.proposedBlocks);
+    const finalBlocks = adjustedBlocks || pendingDiff.proposedBlocks;
+    setStudyBlocks(finalBlocks);
     setMessages((prev) => [
       ...prev,
       {
@@ -316,19 +414,14 @@ export default function Home() {
         sender: "coach",
         text: `Plan approved and applied to your calendar! Remember, these times are flexible estimates—you can adjust them anytime as your week unfolds.`,
         timestamp: "Just now",
-        reasoning: "Student approved plan diff preview. Applied proposed blocks to weekly calendar.",
+        reasoning: "Student reviewed and approved plan diff preview. Applied blocks to calendar.",
         whyExplanation: "Human-in-the-loop approval guarantees that the AI never silently modifies your calendar."
       }
     ]);
     setPendingDiff(null);
   };
 
-  // Step 5: Fast Forward / Schedule Shift Simulation (Direct shortcut)
-  const handleFastForwardWeek = () => {
-    setIsAdjustOpen(true);
-  };
-
-  // Student-Led Mode Coach Review Trigger
+  // Student-Led Mode Coach Review Trigger (Deeply personalized with Profile & Assignments)
   const handleTriggerStudentLedReview = async () => {
     try {
       const res = await fetch("/api/coach/review-plan", {
@@ -337,6 +430,8 @@ export default function Home() {
         body: JSON.stringify({
           blocks: studyBlocks,
           commitments,
+          assignments,
+          studentProfile: profile,
           sessionCapMins: profile.sessionCapMins,
           mode: profile.mode
         })
@@ -358,8 +453,8 @@ export default function Home() {
           sender: "coach",
           text,
           timestamp: "Just now",
-          reasoning: "Audited calendar for marathon blocks (>90m), travel padding collisions, and workload pacing.",
-          whyExplanation: "In Student-led mode, the coach checks for session caps (>90m) and missing travel padding without overriding your authoring choices."
+          reasoning: "Audited calendar for session caps (>90m), travel padding collisions, and assignment deadline coverage.",
+          whyExplanation: "In Student-led mode, the coach checks for session caps and missing travel padding without overriding your authoring choices."
         }
       ]);
     } catch (e) {
@@ -367,8 +462,8 @@ export default function Home() {
     }
   };
 
-  // Step 2: Request AI Task Breakdown Trigger
-  const handleRequestBreakdown = async (assignmentId: string, showMe: boolean) => {
+  // Request AI Task Breakdown Trigger with Clarification inputs
+  const handleRequestBreakdown = async (assignmentId: string, showMe: boolean, clarifyingAnswers?: string) => {
     setProfile((prev) => ({ ...prev, activeJourneyStage: 2 }));
     const target = assignments.find((a) => a.id === assignmentId);
     if (!target) return;
@@ -379,10 +474,11 @@ export default function Home() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           assignmentTitle: target.title,
-          courseName: courses.find((c) => c.id === target.courseId)?.name,
+          courseName: courses.find((c) => c.id === target.courseId)?.name || target.category,
           totalHours: Math.round(target.estimatedTotalMins / 60),
           mode: profile.mode,
-          showMeRequested: showMe
+          showMeRequested: showMe,
+          clarifyingAnswers
         })
       });
       const data = await res.json();
@@ -400,7 +496,7 @@ export default function Home() {
         {
           id: `msg-${Date.now()}`,
           sender: "coach",
-          text: `🎯 Breakdown for "${target.title}":\n${data.coachingAdvice}`,
+          text: `🎯 Tailored Breakdown for "${target.title}":\n${data.coachingAdvice}`,
           timestamp: "Just now",
           reasoning: `Deconstructed "${target.title}" into discipline-specific micro-steps with individual duration estimates.`,
           whyExplanation: data.whyExplanation
@@ -411,7 +507,7 @@ export default function Home() {
     }
   };
 
-  // Step 4: Toggle Step Done & Time Check
+  // Toggle Step Done & Time Check
   const handleToggleStepDone = (stepId: string) => {
     setAssignments((prev) =>
       prev.map((a) => ({
@@ -439,7 +535,7 @@ export default function Home() {
       {
         id: `msg-${Date.now()}`,
         sender: "coach",
-        text: `Logged actual time check: took "${check}" than planned. We'll use this variance in Step 6 (Reflect) to calibrate upcoming study blocks!`,
+        text: `Logged actual time check: took "${check}" than planned. We'll use this variance to calibrate upcoming study blocks!`,
         timestamp: "Just now",
         reasoning: `Recorded actual vs planned variance ("${check}"). Feeding calibration engine.`,
         whyExplanation: "Tracking variance between estimated and actual time builds accurate self-calibration."
@@ -447,7 +543,71 @@ export default function Home() {
     ]);
   };
 
-  // Interactive Natural Discussion with Fast AI Coach + Visible Reasoning
+  // Human-in-the-Loop Action Approvals from Coach Chat
+  const handleApproveAgenticAction = (msgId: string, action: AgenticActionPayload) => {
+    if (action.type === "add_study_block" && action.data?.studyBlock) {
+      const sb = action.data.studyBlock;
+      const newBlock: StudyBlock = {
+        id: `sb-agentic-${Date.now()}`,
+        title: sb.title || "Study Session",
+        courseId: sb.courseId || courses[0]?.id || "c1",
+        dayOfWeek: sb.dayOfWeek || "Wed",
+        startTime: sb.startTime || "14:00",
+        endTime: sb.endTime || "15:30",
+        durationMins: sb.durationMins || 90,
+        isProtectedRest: false
+      };
+      setStudyBlocks((prev) => [...prev, newBlock]);
+    } else if (action.type === "add_assignment" && action.data?.assignment) {
+      const as = action.data.assignment;
+      const newAsId = `as-agentic-${Date.now()}`;
+      const newSteps = (as.steps && as.steps.length > 0)
+        ? as.steps.map((st: any, idx: number) => ({
+            id: `st-agentic-${Date.now()}-${idx + 1}`,
+            assignmentId: newAsId,
+            title: st.title || `Micro-step ${idx + 1}`,
+            estimatedMins: st.estimatedMins || 45,
+            status: "todo" as const,
+            order: idx + 1
+          }))
+        : [
+            { id: `st-agentic-${Date.now()}-1`, assignmentId: newAsId, title: "Review guidelines & prompt", estimatedMins: 30, status: "todo" as const, order: 1 },
+            { id: `st-agentic-${Date.now()}-2`, assignmentId: newAsId, title: "Core work execution", estimatedMins: 60, status: "todo" as const, order: 2 },
+            { id: `st-agentic-${Date.now()}-3`, assignmentId: newAsId, title: "Proofread and submission verification", estimatedMins: 30, status: "todo" as const, order: 3 }
+          ];
+      const newAssignment: Assignment = {
+        id: newAsId,
+        courseId: as.courseId || courses[0]?.id || "c1",
+        title: as.title || "New Task",
+        dueDate: as.dueDate || "2026-10-23",
+        dueDay: as.dueDay || "Fri",
+        dueTime: "23:59",
+        estimatedTotalMins: newSteps.reduce((acc: number, s: any) => acc + s.estimatedMins, 0),
+        status: "scheduled",
+        steps: newSteps,
+        category: as.category || "course",
+        ifThenPlan: as.ifThenPlan
+      };
+      setAssignments((prev) => [...prev, newAssignment]);
+    }
+
+    // Mark message action as applied
+    setMessages((prev) =>
+      prev.map((m) => (m.id === msgId ? { ...m, isActionApplied: true } : m))
+    );
+  };
+
+  const handleDismissAgenticAction = (msgId: string) => {
+    setMessages((prev) =>
+      prev.map((m) =>
+        m.id === msgId
+          ? { ...m, agenticAction: undefined, text: m.text + "\n\n(Action proposal dismissed)" }
+          : m
+      )
+    );
+  };
+
+  // Chat message submission
   const handleSendMessage = async (text: string) => {
     const userMsg: CoachMessage = {
       id: `usr-${Date.now()}`,
@@ -497,56 +657,6 @@ export default function Home() {
 
       const data = await res.json();
 
-      // Agentic Execution: Live modification of calendar study blocks and task breakdowns
-      let actionApplied = false;
-      if (data.agenticAction) {
-        if (data.agenticAction.type === "add_study_block" && data.agenticAction.studyBlock) {
-          const sb = data.agenticAction.studyBlock;
-          const newBlock: StudyBlock = {
-            id: `sb-agentic-${Date.now()}`,
-            title: sb.title || "Study Session",
-            courseId: sb.courseId || courses[0]?.id || "c1",
-            dayOfWeek: sb.dayOfWeek || "Wed",
-            startTime: sb.startTime || "14:00",
-            endTime: sb.endTime || "15:30",
-            durationMins: sb.durationMins || 90,
-            isProtectedRest: false
-          };
-          setStudyBlocks((prev) => [...prev, newBlock]);
-          actionApplied = true;
-        } else if (data.agenticAction.type === "add_assignment" && data.agenticAction.assignment) {
-          const as = data.agenticAction.assignment;
-          const newAsId = `as-agentic-${Date.now()}`;
-          const newSteps = (as.steps && as.steps.length > 0)
-            ? as.steps.map((st: any, idx: number) => ({
-                id: `st-agentic-${Date.now()}-${idx + 1}`,
-                assignmentId: newAsId,
-                title: st.title || `Micro-step ${idx + 1}`,
-                estimatedMins: st.estimatedMins || 45,
-                status: "todo" as const,
-                order: idx + 1
-              }))
-            : [
-                { id: `st-agentic-${Date.now()}-1`, assignmentId: newAsId, title: "Review assignment guidelines & prompt", estimatedMins: 30, status: "todo" as const, order: 1 },
-                { id: `st-agentic-${Date.now()}-2`, assignmentId: newAsId, title: "Draft core outline & arguments", estimatedMins: 60, status: "todo" as const, order: 2 },
-                { id: `st-agentic-${Date.now()}-3`, assignmentId: newAsId, title: "Proofread and submission verification", estimatedMins: 30, status: "todo" as const, order: 3 }
-              ];
-          const newAssignment: Assignment = {
-            id: newAsId,
-            courseId: as.courseId || courses[0]?.id || "c1",
-            title: as.title || "New Assignment",
-            dueDate: as.dueDate || "2026-10-23",
-            dueDay: as.dueDay || "Fri",
-            dueTime: as.dueTime || "23:59",
-            estimatedTotalMins: as.estimatedTotalMins || newSteps.reduce((acc: number, s: any) => acc + s.estimatedMins, 0),
-            status: "scheduled",
-            steps: newSteps
-          };
-          setAssignments((prev) => [...prev, newAssignment]);
-          actionApplied = true;
-        }
-      }
-
       setMessages((prev) => [
         ...prev,
         {
@@ -557,7 +667,7 @@ export default function Home() {
           reasoning: data.reasoning,
           whyExplanation: data.whyExplanation,
           agenticAction: data.agenticAction,
-          isActionApplied: actionApplied,
+          isActionApplied: false,
           actions: data.suggestedActions?.map((act: string, idx: number) => ({
             id: `act-${Date.now()}-${idx}`,
             label: act,
@@ -638,7 +748,7 @@ export default function Home() {
         sender: "coach",
         text: `Welcome aboard, ${data.profile.name}! Your profile is set up in ${data.profile.mode === "collaborative" ? "Collaborative" : "Student-Led"} Mode with ${data.courses.length} courses and ${data.commitments.length} fixed life commitments. Let's break down your tasks or draft your first weekly plan!`,
         timestamp: "Just now",
-        reasoning: `Onboarding completed for ${data.profile.name}. Mode: ${data.profile.mode}. Focus window: ${data.profile.preferredStudyTime}.`,
+        reasoning: `Onboarding completed for ${data.profile.name}. Focus window: ${data.profile.preferredStudyTime}.`,
         whyExplanation: "Personalizing coaching around actual life constraints builds trust and adherence.",
         actions: [
           { id: "act-onboard-1", label: "Draft my weekly plan", variant: "primary" },
@@ -651,7 +761,7 @@ export default function Home() {
   return (
     <div className="flex flex-col h-screen max-h-screen bg-[#FAF7F2] text-[#242B35] overflow-hidden font-sans">
       {/* Top Application Bar */}
-      <header className="h-14 bg-white/90 backdrop-blur-md border-b border-[#EFE8DF] px-5 flex items-center justify-between shrink-0 shadow-2xs z-10">
+      <header className="h-14 bg-white/95 backdrop-blur-md border-b border-[#EFE8DF] px-5 flex items-center justify-between shrink-0 shadow-2xs z-10">
         <div className="flex items-center gap-3">
           <div className="w-9 h-9 rounded-2xl bg-gradient-to-br from-[#D96B43] to-[#C85A32] flex items-center justify-center text-white font-bold text-sm shadow-sm shadow-[#D96B43]/20">
             <GraduationCap className="w-5 h-5" />
@@ -660,23 +770,20 @@ export default function Home() {
             <h1 className="text-sm font-bold tracking-tight text-[#242B35] flex items-center gap-2">
               Allearna <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-[#FDF3E3] text-[#B87A14] border border-[#F2DEBF]">Collegiate Coach</span>
             </h1>
-            <p className="text-[10px] text-[#6B7280]">Adaptive Student Time-Management & Executive Functioning Coach</p>
           </div>
         </div>
 
         {/* Student Context Status Pill */}
         <div className="hidden md:flex items-center gap-2 px-3 py-1 bg-[#F5F0E8] border border-[#EFE8DF] rounded-2xl text-xs text-[#242B35]">
           <Coffee className="w-3.5 h-3.5 text-[#D96B43]" />
-          <span>Student: <strong>{profile.name}</strong></span>
+          <span>Student: <strong>{profile.name || "Student"}</strong></span>
           <span className="text-[#EFE8DF]">•</span>
           <span className="capitalize">{profile.mode === "collaborative" ? "Collaborative" : "Student-Led"}</span>
-          <span className="text-[#EFE8DF]">•</span>
-          <span><strong>{profile.sessionCapMins}m</strong> Cap</span>
         </div>
 
         {/* Action Controls */}
         <div className="flex items-center gap-2">
-          {/* Start Focus Session Button (Dedicated Page) */}
+          {/* Start Focus Session Button */}
           <button
             onClick={() => setActivePage("focus")}
             className="flex items-center gap-1.5 text-xs px-3.5 py-1.5 bg-[#D96B43] hover:bg-[#C85A32] text-white rounded-2xl font-bold shadow-xs shadow-[#D96B43]/25 transition"
@@ -690,7 +797,7 @@ export default function Home() {
           <button
             onClick={() => setIsAdjustOpen(true)}
             className="flex items-center gap-1.5 text-xs px-3 py-1.5 bg-white hover:bg-[#F3EDE2] text-[#242B35] border border-[#EFE8DF] rounded-2xl font-semibold transition"
-            title="Adjust schedule when work shifts or unexpected events happen"
+            title="Adjust schedule when work shifts or sickness happen"
           >
             <RotateCcw className="w-3.5 h-3.5 text-[#D96B43]" />
             <span className="hidden sm:inline">Adjust Schedule</span>
@@ -706,7 +813,7 @@ export default function Home() {
             <span className="hidden lg:inline">End of Week Reflection</span>
           </button>
 
-          {/* Edit Profile & Courses Button */}
+          {/* Profile & Life Commitments Modal */}
           <button
             onClick={() => setIsProfileModalOpen(true)}
             className="flex items-center gap-1.5 text-xs px-2.5 py-1.5 bg-white hover:bg-[#F3EDE2] text-[#6B7280] hover:text-[#242B35] border border-[#EFE8DF] rounded-2xl font-medium transition"
@@ -727,6 +834,38 @@ export default function Home() {
           </button>
         </div>
       </header>
+
+      {/* Real-time Study Session Pop-up Reminder Banner */}
+      {activeNotification && (
+        <div className="bg-[#FDF3E3] border-b border-[#F2DEBF] px-5 py-2.5 flex items-center justify-between text-xs text-[#785340] animate-in slide-in-from-top duration-300 z-20">
+          <div className="flex items-center gap-2.5">
+            <div className="w-7 h-7 rounded-xl bg-[#E0A238]/20 flex items-center justify-center text-[#B87A14]">
+              <Bell className="w-4 h-4 animate-bounce" />
+            </div>
+            <div>
+              <span className="font-bold text-[#B87A14]">{activeNotification.title}</span>
+              <p className="text-[11px] text-[#785340]">{activeNotification.message}</p>
+            </div>
+          </div>
+          <div className="flex items-center gap-2">
+            <button
+              onClick={() => setActiveNotification(null)}
+              className="text-[11px] px-2.5 py-1 text-slate-500 hover:text-slate-700 font-semibold"
+            >
+              Dismiss
+            </button>
+            <button
+              onClick={() => {
+                setActiveNotification(null);
+                setActivePage("focus");
+              }}
+              className="text-[11px] px-3 py-1 bg-[#D96B43] hover:bg-[#C85A32] text-white font-bold rounded-xl shadow-2xs transition"
+            >
+              Start Focus Session Now
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Main Content Area: Focus Page vs Dashboard */}
       {activePage === "focus" ? (
@@ -754,48 +893,187 @@ export default function Home() {
           />
         </div>
       ) : (
-        <main className="flex-1 grid grid-cols-1 lg:grid-cols-12 gap-4 p-4 overflow-hidden">
-          {/* Left Area (7 cols): Calendar + Task Breakdown */}
-          <section className="lg:col-span-7 flex flex-col gap-4 h-full overflow-hidden">
-            <div className="flex-1 min-h-[320px]">
-              <WeeklyCalendar
-                commitments={commitments}
-                studyBlocks={studyBlocks}
-                courses={courses}
-                mode={profile.mode}
-                onAddBlockManually={(b) => setStudyBlocks((prev) => [...prev, b])}
-                onDeleteBlock={(id) => setStudyBlocks((prev) => prev.filter((b) => b.id !== id))}
-                onDeleteCommitment={(id) => setCommitments((prev) => prev.filter((c) => c.id !== id))}
-                onTriggerStudentLedReview={handleTriggerStudentLedReview}
-              />
-            </div>
-            <div className="h-64 shrink-0">
-              <TaskBreakdownPanel
-                assignments={assignments}
-                courses={courses}
-                mode={profile.mode}
-                onToggleStepDone={handleToggleStepDone}
-                onRecordTimeCheck={handleRecordTimeCheck}
-                onRequestBreakdown={handleRequestBreakdown}
-              />
-            </div>
-          </section>
+        <div className="flex-1 flex flex-col overflow-hidden">
+          {/* Tab Navigation Ribbon */}
+          <div className="px-5 pt-3 pb-2 bg-[#FAF7F2] border-b border-[#EFE8DF] flex items-center justify-between shrink-0">
+            <div className="flex items-center gap-2 bg-[#EFE8DF]/60 p-1 rounded-2xl border border-[#EFE8DF] text-xs">
+              <button
+                onClick={() => setMainTab("coach")}
+                className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl font-bold transition ${
+                  mainTab === "coach"
+                    ? "bg-white text-[#D96B43] shadow-xs"
+                    : "text-slate-600 hover:text-[#242B35]"
+                }`}
+              >
+                <MessageSquare className="w-4 h-4" />
+                <span>Allearna AI Coach</span>
+              </button>
 
-          {/* Right Area (5 cols): AI Coach Chat & Actions */}
-          <section className="lg:col-span-5 h-full overflow-hidden">
-            <CoachChat
-              messages={messages}
-              profile={profile}
-              mode={profile.mode}
-              isLoading={isCoachLoading}
-              onSendMessage={handleSendMessage}
-              onTriggerWeeklyPlan={handleTriggerWeeklyPlan}
-              onFastForwardWeek={handleFastForwardWeek}
-              onOpenSyllabusModal={() => setIsSyllabusOpen(true)}
-              onSwitchMode={handleSwitchMode}
-            />
-          </section>
-        </main>
+              <button
+                onClick={() => setMainTab("schedule")}
+                className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl font-bold transition ${
+                  mainTab === "schedule"
+                    ? "bg-white text-[#D96B43] shadow-xs"
+                    : "text-slate-600 hover:text-[#242B35]"
+                }`}
+              >
+                <Calendar className="w-4 h-4" />
+                <span>Weekly Schedule</span>
+              </button>
+
+              <button
+                onClick={() => setMainTab("tasks")}
+                className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl font-bold transition ${
+                  mainTab === "tasks"
+                    ? "bg-white text-[#D96B43] shadow-xs"
+                    : "text-slate-600 hover:text-[#242B35]"
+                }`}
+              >
+                <Layers className="w-4 h-4" />
+                <span>Tasks & Micro-Steps</span>
+              </button>
+            </div>
+
+            {/* Quick Test Reminder Button */}
+            <button
+              onClick={() => {
+                setActiveNotification({
+                  id: `notif-test-${Date.now()}`,
+                  title: "Study Block Arrived: Bio Lab Methods",
+                  message: "Your 75-minute study window has arrived on Wednesday! Take a deep breath and start when ready."
+                });
+              }}
+              className="text-[11px] px-2.5 py-1 text-slate-500 hover:text-slate-700 bg-white border border-[#EFE8DF] rounded-xl flex items-center gap-1 font-medium transition shadow-2xs"
+              title="Test study session notification banner"
+            >
+              <Bell className="w-3 h-3 text-slate-400" />
+              <span>Test Study Alert</span>
+            </button>
+          </div>
+
+          {/* Tab Views */}
+          <main className="flex-1 p-4 overflow-hidden">
+            {mainTab === "coach" ? (
+              <div className="h-full flex gap-4 overflow-hidden">
+                {/* Main AI Coach Chat (Fills space or splits when side-pane is active) */}
+                <div className={`h-full overflow-hidden transition-all duration-300 ${coachSidePane === "none" ? "w-full max-w-4xl mx-auto" : "flex-1"}`}>
+                  <CoachChat
+                    messages={messages}
+                    profile={profile}
+                    mode={profile.mode}
+                    isLoading={isCoachLoading}
+                    onSendMessage={handleSendMessage}
+                    onTriggerWeeklyPlan={handleTriggerWeeklyPlan}
+                    onFastForwardWeek={() => setIsAdjustOpen(true)}
+                    onOpenSyllabusModal={() => setIsSyllabusOpen(true)}
+                    onSwitchMode={handleSwitchMode}
+                    activeSidePane={coachSidePane}
+                    onToggleSidePane={setCoachSidePane}
+                    onApproveAgenticAction={handleApproveAgenticAction}
+                    onDismissAgenticAction={handleDismissAgenticAction}
+                  />
+                </div>
+
+                {/* Side-by-Side Split View (Gemini Style) */}
+                {coachSidePane === "schedule" && (
+                  <div className="w-[520px] h-full overflow-hidden flex flex-col animate-in slide-in-from-right duration-200">
+                    <div className="flex items-center justify-between pb-2">
+                      <span className="text-xs font-bold text-slate-700">Side View: Weekly Calendar</span>
+                      <button
+                        onClick={() => setCoachSidePane("none")}
+                        className="p-1 hover:bg-[#EFE8DF] rounded-md text-slate-500"
+                      >
+                        <X className="w-4 h-4" />
+                      </button>
+                    </div>
+                    <div className="flex-1 overflow-hidden">
+                      <WeeklyCalendar
+                        commitments={commitments}
+                        studyBlocks={studyBlocks}
+                        courses={courses}
+                        mode={profile.mode}
+                        onAddBlockManually={(b) => setStudyBlocks((prev) => [...prev, b])}
+                        onDeleteBlock={(id) => setStudyBlocks((prev) => prev.filter((b) => b.id !== id))}
+                        onDeleteCommitment={(id) => setCommitments((prev) => prev.filter((c) => c.id !== id))}
+                        onTriggerStudentLedReview={handleTriggerStudentLedReview}
+                      />
+                    </div>
+                  </div>
+                )}
+
+                {coachSidePane === "tasks" && (
+                  <div className="w-[500px] h-full overflow-hidden flex flex-col animate-in slide-in-from-right duration-200">
+                    <div className="flex items-center justify-between pb-2">
+                      <span className="text-xs font-bold text-slate-700">Side View: Tasks & Steps</span>
+                      <button
+                        onClick={() => setCoachSidePane("none")}
+                        className="p-1 hover:bg-[#EFE8DF] rounded-md text-slate-500"
+                      >
+                        <X className="w-4 h-4" />
+                      </button>
+                    </div>
+                    <div className="flex-1 overflow-hidden">
+                      <TaskBreakdownPanel
+                        assignments={assignments}
+                        courses={courses}
+                        mode={profile.mode}
+                        onToggleStepDone={handleToggleStepDone}
+                        onRecordTimeCheck={handleRecordTimeCheck}
+                        onRequestBreakdown={handleRequestBreakdown}
+                        onAddNewAssignment={(as) => setAssignments((prev) => [...prev, as])}
+                        onUpdateIfThenPlan={(asId, plan) =>
+                          setAssignments((prev) =>
+                            prev.map((a) => (a.id === asId ? { ...a, ifThenPlan: plan } : a))
+                          )
+                        }
+                        onUpdateWOOPGoal={(asId, woop) =>
+                          setAssignments((prev) =>
+                            prev.map((a) => (a.id === asId ? { ...a, woop } : a))
+                          )
+                        }
+                      />
+                    </div>
+                  </div>
+                )}
+              </div>
+            ) : mainTab === "schedule" ? (
+              <div className="h-full max-w-6xl mx-auto overflow-hidden">
+                <WeeklyCalendar
+                  commitments={commitments}
+                  studyBlocks={studyBlocks}
+                  courses={courses}
+                  mode={profile.mode}
+                  onAddBlockManually={(b) => setStudyBlocks((prev) => [...prev, b])}
+                  onDeleteBlock={(id) => setStudyBlocks((prev) => prev.filter((b) => b.id !== id))}
+                  onDeleteCommitment={(id) => setCommitments((prev) => prev.filter((c) => c.id !== id))}
+                  onTriggerStudentLedReview={handleTriggerStudentLedReview}
+                />
+              </div>
+            ) : (
+              <div className="h-full max-w-5xl mx-auto overflow-hidden">
+                <TaskBreakdownPanel
+                  assignments={assignments}
+                  courses={courses}
+                  mode={profile.mode}
+                  onToggleStepDone={handleToggleStepDone}
+                  onRecordTimeCheck={handleRecordTimeCheck}
+                  onRequestBreakdown={handleRequestBreakdown}
+                  onAddNewAssignment={(as) => setAssignments((prev) => [...prev, as])}
+                  onUpdateIfThenPlan={(asId, plan) =>
+                    setAssignments((prev) =>
+                      prev.map((a) => (a.id === asId ? { ...a, ifThenPlan: plan } : a))
+                    )
+                  }
+                  onUpdateWOOPGoal={(asId, woop) =>
+                    setAssignments((prev) =>
+                      prev.map((a) => (a.id === asId ? { ...a, woop } : a))
+                    )
+                  }
+                />
+              </div>
+            )}
+          </main>
+        </div>
       )}
 
       {/* Onboarding Questions Modal */}
@@ -808,7 +1086,7 @@ export default function Home() {
         onClose={() => setIsOnboardingOpen(false)}
       />
 
-      {/* Adjust Schedule Modal (Mid-Week Replan) */}
+      {/* Adjust Schedule Modal with Sick Day Locked Commitment awareness */}
       <ScheduleAdjustModal
         isOpen={isAdjustOpen}
         studyBlocks={studyBlocks}
@@ -816,8 +1094,11 @@ export default function Home() {
         assignments={assignments}
         sessionCapMins={profile.sessionCapMins}
         onClose={() => setIsAdjustOpen(false)}
-        onApplyAdjustment={(diffData) => {
+        onApplyAdjustment={(diffData, clearedCommitmentIds) => {
           setIsAdjustOpen(false);
+          if (clearedCommitmentIds && clearedCommitmentIds.length > 0) {
+            setCommitments((prev) => prev.filter((c) => !clearedCommitmentIds.includes(c.id)));
+          }
           setPendingDiff(diffData);
         }}
       />
@@ -845,7 +1126,7 @@ export default function Home() {
         }}
       />
 
-      {/* Plan Diff Approval Modal (Human-in-the-Loop) */}
+      {/* Plan Diff Approval Modal with User Adjustments */}
       <PlanDiffModal
         data={pendingDiff}
         onApprove={handleApprovePlanDiff}
@@ -998,7 +1279,7 @@ export default function Home() {
                       setNewCourseCode("");
                       setNewCourseName("");
                     }}
-                    className="px-3 py-1.5 bg-indigo-600 text-white font-medium rounded-lg hover:bg-indigo-700 transition flex items-center gap-1"
+                    className="px-3 py-1.5 bg-[#D96B43] text-white font-medium rounded-lg hover:bg-[#C85A32] transition flex items-center gap-1"
                   >
                     <Plus className="w-3.5 h-3.5" />
                     Add
@@ -1107,7 +1388,7 @@ export default function Home() {
                         setCommitments((prev) => [...prev, newComm]);
                         setNewCommTitle("");
                       }}
-                      className="px-4 py-1.5 bg-slate-900 text-white font-medium rounded-lg hover:bg-slate-800 transition text-xs"
+                      className="px-4 py-1.5 bg-[#D96B43] text-white font-medium rounded-lg hover:bg-[#C85A32] transition text-xs"
                     >
                       Save Commitment
                     </button>
@@ -1119,7 +1400,7 @@ export default function Home() {
             <div className="px-6 py-3 bg-slate-50 border-t border-slate-100 flex justify-end">
               <button
                 onClick={() => setIsProfileModalOpen(false)}
-                className="px-5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-xl text-xs transition"
+                className="px-5 py-2 bg-[#D96B43] hover:bg-[#C85A32] text-white font-semibold rounded-xl text-xs transition"
               >
                 Done
               </button>

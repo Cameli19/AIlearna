@@ -30,7 +30,7 @@ interface ScheduleAdjustModalProps {
   assignments: Assignment[];
   sessionCapMins: number;
   onClose: () => void;
-  onApplyAdjustment: (diffData: PlanDiffPreviewData) => void;
+  onApplyAdjustment: (diffData: PlanDiffPreviewData, clearedCommitmentIds?: string[]) => void;
 }
 
 export const ScheduleAdjustModal: React.FC<ScheduleAdjustModalProps> = ({
@@ -59,6 +59,7 @@ export const ScheduleAdjustModal: React.FC<ScheduleAdjustModalProps> = ({
 
   // Sick Day state
   const [sickDay, setSickDay] = useState<DayOfWeek>("Wed");
+  const [commitmentsToClear, setCommitmentsToClear] = useState<string[]>([]);
 
   if (!isOpen) return null;
 
@@ -133,6 +134,9 @@ export const ScheduleAdjustModal: React.FC<ScheduleAdjustModalProps> = ({
     } else if (scenario === "sick_day") {
       title = `Schedule Adjustment: Recovery & Rest for ${sickDay}`;
       summary = `Taking time to rest when sick is essential. We cleared all study blocks from ${sickDay} and distributed them across Friday and Saturday with 15-minute buffers so you can recover.`;
+      if (commitmentsToClear.length > 0) {
+        summary += ` Additionally, ${commitmentsToClear.length} locked commitment(s) on ${sickDay} will be cleared for sick leave.`;
+      }
 
       const sickBlocks = proposedBlocks.filter(
         (b) => b.dayOfWeek === sickDay && !b.isProtectedRest
@@ -165,7 +169,7 @@ export const ScheduleAdjustModal: React.FC<ScheduleAdjustModalProps> = ({
       proposedBlocks
     };
 
-    onApplyAdjustment(diffData);
+    onApplyAdjustment(diffData, scenario === "sick_day" ? commitmentsToClear : []);
   };
 
   return (
@@ -308,20 +312,84 @@ export const ScheduleAdjustModal: React.FC<ScheduleAdjustModalProps> = ({
           )}
 
           {scenario === "sick_day" && (
-            <div className="p-4 bg-slate-50 border border-slate-200/80 rounded-2xl space-y-2">
-              <h4 className="font-bold text-xs text-slate-900">Select Day Off for Recovery</h4>
-              <select
-                value={sickDay}
-                onChange={(e) => setSickDay(e.target.value as DayOfWeek)}
-                className="w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl text-xs font-medium"
-              >
-                {["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((d) => (
-                  <option key={d} value={d}>{d}</option>
-                ))}
-              </select>
-              <p className="text-[11px] text-slate-500">
-                All study obligations on {sickDay} will be cleared and safely dispersed so you can rest with zero guilt.
-              </p>
+            <div className="p-4 bg-slate-50 border border-slate-200/80 rounded-2xl space-y-3">
+              <div>
+                <h4 className="font-bold text-xs text-slate-900 mb-1">Select Day Off for Recovery</h4>
+                <select
+                  value={sickDay}
+                  onChange={(e) => {
+                    setSickDay(e.target.value as DayOfWeek);
+                    setCommitmentsToClear([]);
+                  }}
+                  className="w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl text-xs font-medium"
+                >
+                  {["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((d) => (
+                    <option key={d} value={d}>{d}</option>
+                  ))}
+                </select>
+                <p className="text-[11px] text-slate-500 mt-1">
+                  All study obligations on {sickDay} will be cleared and safely dispersed so you can rest with zero guilt.
+                </p>
+              </div>
+
+              {/* Locked Commitments Acknowledgment and Option to Clear */}
+              {(() => {
+                const sickDayCommitments = commitments.filter((c) => c.dayOfWeek === sickDay);
+                return (
+                  <div className="p-3.5 bg-amber-50/80 border border-amber-200 rounded-xl space-y-2">
+                    <div className="flex items-center gap-2">
+                      <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0" />
+                      <h5 className="font-bold text-xs text-amber-900">
+                        {sickDayCommitments.length > 0
+                          ? `Acknowledged: ${sickDayCommitments.length} Locked Commitment(s) on ${sickDay}`
+                          : `No locked commitments on ${sickDay}`}
+                      </h5>
+                    </div>
+                    {sickDayCommitments.length > 0 ? (
+                      <>
+                        <p className="text-[11px] text-amber-800 leading-relaxed">
+                          Allearna normally keeps your classes and job shifts locked. Because you are sick, would you like to cancel/clear any of these commitments for medical recovery?
+                        </p>
+                        <div className="space-y-1.5 pt-1">
+                          {sickDayCommitments.map((comm) => {
+                            const isChecked = commitmentsToClear.includes(comm.id);
+                            return (
+                              <label
+                                key={comm.id}
+                                className={`flex items-center gap-2.5 p-2 rounded-lg border text-xs cursor-pointer transition ${
+                                  isChecked
+                                    ? "bg-amber-100/90 border-amber-300 font-semibold text-amber-950"
+                                    : "bg-white border-amber-200 text-slate-700"
+                                }`}
+                              >
+                                <input
+                                  type="checkbox"
+                                  checked={isChecked}
+                                  onChange={(e) => {
+                                    if (e.target.checked) {
+                                      setCommitmentsToClear([...commitmentsToClear, comm.id]);
+                                    } else {
+                                      setCommitmentsToClear(commitmentsToClear.filter((id) => id !== comm.id));
+                                    }
+                                  }}
+                                  className="rounded text-[#D96B43] focus:ring-[#D96B43]"
+                                />
+                                <span>
+                                  <strong>Clear/Cancel:</strong> {comm.title} ({comm.startTime}–{comm.endTime})
+                                </span>
+                              </label>
+                            );
+                          })}
+                        </div>
+                      </>
+                    ) : (
+                      <p className="text-[11px] text-amber-800">
+                        You have no classes or work shifts scheduled on {sickDay}. Enjoy your restful recovery!
+                      </p>
+                    )}
+                  </div>
+                );
+              })()}
             </div>
           )}
 

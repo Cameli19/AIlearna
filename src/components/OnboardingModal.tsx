@@ -42,7 +42,7 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
 }) => {
   const [step, setStep] = useState<number>(1);
 
-  // Form State
+  // Form State - start clean
   const [name, setName] = useState(initialProfile.name === "Student" ? "" : initialProfile.name);
   const [mode, setMode] = useState<CoachMode>(initialProfile.mode || "collaborative");
   const [preferredTime, setPreferredTime] = useState<"morning" | "afternoon" | "evening" | "flexible">(
@@ -51,51 +51,18 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
   const [sessionCap, setSessionCap] = useState<number>(initialProfile.sessionCapMins || 90);
   const [travelPadding, setTravelPadding] = useState<number>(initialProfile.travelPaddingMins || 15);
 
-  // Courses list
-  const [courses, setCourses] = useState<Course[]>(
-    initialCourses.length > 0
-      ? initialCourses
-      : [
-          { id: "c-1", code: "BIO 110", name: "Introductory Biology", color: "emerald", badgeLabel: "BIO" },
-          { id: "c-2", code: "CS 201", name: "Data Structures & Algorithms", color: "indigo", badgeLabel: "CS" },
-          { id: "c-3", code: "WRIT 101", name: "College Composition", color: "amber", badgeLabel: "WRIT" }
-        ]
-  );
+  // Courses list - starts empty for new students
+  const [courses, setCourses] = useState<Course[]>(initialCourses || []);
   const [newCourseCode, setNewCourseCode] = useState("");
   const [newCourseName, setNewCourseName] = useState("");
 
-  // Commitments list
-  const [commitments, setCommitments] = useState<FixedCommitment[]>(
-    initialCommitments.length > 0
-      ? initialCommitments
-      : [
-          {
-            id: "comm-1",
-            title: "Campus Job / Barista Shift",
-            dayOfWeek: "Tue",
-            startTime: "14:00",
-            endTime: "18:00",
-            travelPaddingMinutes: 15,
-            locked: true,
-            category: "job"
-          },
-          {
-            id: "comm-2",
-            title: "Campus Job / Barista Shift",
-            dayOfWeek: "Thu",
-            startTime: "14:00",
-            endTime: "18:00",
-            travelPaddingMinutes: 15,
-            locked: true,
-            category: "job"
-          }
-        ]
-  );
+  // Commitments list - starts empty for new students
+  const [commitments, setCommitments] = useState<FixedCommitment[]>(initialCommitments || []);
   const [newCommTitle, setNewCommTitle] = useState("");
   const [newCommDay, setNewCommDay] = useState<any>("Mon");
   const [newCommStart, setNewCommStart] = useState("09:00");
   const [newCommEnd, setNewCommEnd] = useState("12:00");
-  const [newCommCat, setNewCommCat] = useState<"job" | "class" | "obligation">("class");
+  const [newCommCat, setNewCommCat] = useState<"job" | "class" | "obligation" | "general">("class");
 
   if (!isOpen) return null;
 

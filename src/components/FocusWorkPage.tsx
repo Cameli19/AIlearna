@@ -48,6 +48,9 @@ export const FocusWorkPage: React.FC<FocusWorkPageProps> = ({
   const [secondsLeft, setSecondsLeft] = useState<number>(25 * 60);
   const [isActive, setIsActive] = useState<boolean>(false);
   const [sessionCompleted, setSessionCompleted] = useState<boolean>(false);
+  const [isLoopEnabled, setIsLoopEnabled] = useState<boolean>(false);
+  const [loopCount, setLoopCount] = useState<number>(0);
+  const [showCelebration, setShowCelebration] = useState<boolean>(false);
 
   // Friction state
   const [selectedFriction, setSelectedFriction] = useState<string>("In the flow / focused");
@@ -67,14 +70,19 @@ export const FocusWorkPage: React.FC<FocusWorkPageProps> = ({
         setSecondsLeft((prev) => prev - 1);
       }, 1000);
     } else if (secondsLeft === 0 && isActive) {
-      setIsActive(false);
-      setSessionCompleted(true);
-      if (interval) clearInterval(interval);
+      if (isLoopEnabled) {
+        setLoopCount((prev) => prev + 1);
+        setSecondsLeft(timerDurationMins * 60);
+      } else {
+        setIsActive(false);
+        setSessionCompleted(true);
+        if (interval) clearInterval(interval);
+      }
     }
     return () => {
       if (interval) clearInterval(interval);
     };
-  }, [isActive, secondsLeft]);
+  }, [isActive, secondsLeft, isLoopEnabled, timerDurationMins]);
 
   const currentAssignment = assignments.find((a) => a.id === selectedAssignmentId);
 
@@ -99,6 +107,10 @@ export const FocusWorkPage: React.FC<FocusWorkPageProps> = ({
   );
 
   const handleFinishSession = () => {
+    setShowCelebration(true);
+  };
+
+  const handleConfirmExit = () => {
     const minsSpent = Math.round((timerDurationMins * 60 - secondsLeft) / 60);
     if (onSessionComplete) {
       onSessionComplete(Math.max(1, minsSpent), selectedFriction);
@@ -107,9 +119,9 @@ export const FocusWorkPage: React.FC<FocusWorkPageProps> = ({
   };
 
   return (
-    <div className="flex flex-col min-h-screen bg-[#FAF7F2] text-[#242B35] font-sans">
+    <div className="flex flex-col h-full overflow-y-auto bg-[#FAF7F2] text-[#242B35] font-sans pb-24">
       {/* Top Navigation Bar */}
-      <header className="h-16 bg-white border-b border-[#EFE8DF] px-6 flex items-center justify-between shrink-0 shadow-2xs">
+      <header className="h-16 bg-white border-b border-[#EFE8DF] px-6 flex items-center justify-between shrink-0 shadow-2xs sticky top-0 z-20">
         <div className="flex items-center gap-4">
           <button
             onClick={onBackToDashboard}
@@ -126,9 +138,6 @@ export const FocusWorkPage: React.FC<FocusWorkPageProps> = ({
                 Deep Work Mode
               </span>
             </h1>
-            <p className="text-[11px] text-slate-500">
-              Dedicated focus timer, live micro-step checklist & friction tracker
-            </p>
           </div>
         </div>
 
@@ -197,30 +206,50 @@ export const FocusWorkPage: React.FC<FocusWorkPageProps> = ({
             </div>
 
             {/* Timer Controls */}
-            <div className="flex items-center gap-3 w-full justify-center">
-              {!isActive ? (
+            <div className="flex flex-col gap-2.5 w-full">
+              <div className="flex items-center gap-3 w-full justify-center">
+                {!isActive ? (
+                  <button
+                    onClick={handleStartTimer}
+                    className="flex-1 py-3 bg-[#D96B43] hover:bg-[#C85A32] text-white font-bold rounded-2xl text-xs shadow-md shadow-[#D96B43]/20 transition flex items-center justify-center gap-2"
+                  >
+                    <Play className="w-4 h-4 fill-current" />
+                    {secondsLeft < timerDurationMins * 60 ? "Resume Focus" : "Start Focus Timer"}
+                  </button>
+                ) : (
+                  <button
+                    onClick={handlePauseTimer}
+                    className="flex-1 py-3 bg-slate-700 hover:bg-slate-800 text-white font-bold rounded-2xl text-xs transition flex items-center justify-center gap-2"
+                  >
+                    <Pause className="w-4 h-4" />
+                    Pause Timer
+                  </button>
+                )}
                 <button
-                  onClick={handleStartTimer}
-                  className="flex-1 py-3 bg-[#D96B43] hover:bg-[#C85A32] text-white font-bold rounded-2xl text-xs shadow-md shadow-[#D96B43]/20 transition flex items-center justify-center gap-2"
+                  onClick={() => handleResetTimer(timerDurationMins)}
+                  className="p-3 bg-[#FAF7F2] hover:bg-[#EFE8DF] border border-[#EFE8DF] text-slate-700 rounded-2xl transition"
+                  title="Reset timer"
                 >
-                  <Play className="w-4 h-4 fill-current" />
-                  {secondsLeft < timerDurationMins * 60 ? "Resume Focus" : "Start Focus Timer"}
+                  <RotateCcw className="w-4 h-4" />
                 </button>
-              ) : (
-                <button
-                  onClick={handlePauseTimer}
-                  className="flex-1 py-3 bg-slate-700 hover:bg-slate-800 text-white font-bold rounded-2xl text-xs transition flex items-center justify-center gap-2"
-                >
-                  <Pause className="w-4 h-4" />
-                  Pause Timer
-                </button>
-              )}
+              </div>
+
+              {/* Pomodoro Loop Option */}
               <button
-                onClick={() => handleResetTimer(timerDurationMins)}
-                className="p-3 bg-[#FAF7F2] hover:bg-[#EFE8DF] border border-[#EFE8DF] text-slate-700 rounded-2xl transition"
-                title="Reset timer"
+                onClick={() => setIsLoopEnabled(!isLoopEnabled)}
+                className={`w-full py-2 px-3 rounded-xl text-xs font-semibold border flex items-center justify-center gap-2 transition ${
+                  isLoopEnabled
+                    ? "bg-[#FAF1EC] border-[#D96B43] text-[#D96B43] shadow-xs"
+                    : "bg-[#FAF7F2] border-[#EFE8DF] text-[#6B7280] hover:bg-[#EFE8DF]"
+                }`}
+                title="Automatically loop Pomodoro rounds"
               >
-                <RotateCcw className="w-4 h-4" />
+                <RotateCcw className={`w-3.5 h-3.5 ${isLoopEnabled ? "animate-spin text-[#D96B43]" : ""}`} />
+                <span>
+                  {isLoopEnabled
+                    ? `Pomodoro Auto-Loop: Active (Round #${loopCount + 1})`
+                    : "Enable Pomodoro Auto-Loop"}
+                </span>
               </button>
             </div>
           </div>
@@ -362,6 +391,52 @@ export const FocusWorkPage: React.FC<FocusWorkPageProps> = ({
           </div>
         </section>
       </main>
+
+      {/* Celebration Modal when student finishes study session */}
+      {showCelebration && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4 animate-in fade-in duration-200">
+          <div className="relative w-full max-w-md bg-white rounded-3xl shadow-2xl border border-[#EFE8DF] p-6 text-center space-y-4 animate-in zoom-in-95 duration-200">
+            <div className="w-16 h-16 rounded-3xl bg-gradient-to-tr from-[#D96B43] to-[#E0A238] mx-auto flex items-center justify-center text-white shadow-lg shadow-[#D96B43]/25 animate-bounce">
+              <Sparkles className="w-8 h-8" />
+            </div>
+
+            <div className="space-y-1.5">
+              <span className="text-[10px] font-bold uppercase tracking-wider text-[#D96B43] bg-[#FBECE6] px-2.5 py-0.5 rounded-full">
+                Study Session Concluded
+              </span>
+              <h3 className="text-xl font-extrabold text-[#242B35]">
+                Fantastic Job, Student! 🎉
+              </h3>
+              <p className="text-xs text-[#6B7280] leading-relaxed">
+                You dedicated time to focused, intentional study without cramming. Consistent micro-sessions compound into extraordinary mastery.
+              </p>
+            </div>
+
+            <div className="p-3.5 bg-[#FAF7F2] rounded-2xl border border-[#EFE8DF] grid grid-cols-2 gap-2 text-left text-xs">
+              <div>
+                <span className="text-[10px] text-[#6B7280] font-semibold uppercase">Focus Time</span>
+                <p className="text-sm font-bold text-[#242B35]">
+                  {Math.max(1, Math.round((timerDurationMins * 60 - secondsLeft) / 60))} mins
+                </p>
+              </div>
+              <div>
+                <span className="text-[10px] text-[#6B7280] font-semibold uppercase">Energy Check</span>
+                <p className="text-xs font-semibold text-[#D96B43] truncate">
+                  {selectedFriction}
+                </p>
+              </div>
+            </div>
+
+            <button
+              onClick={handleConfirmExit}
+              className="w-full py-3 bg-[#D96B43] hover:bg-[#C85A32] text-white font-bold rounded-2xl text-xs shadow-md shadow-[#D96B43]/20 transition flex items-center justify-center gap-2"
+            >
+              <span>Return to Workspace</span>
+              <CheckCircle2 className="w-4 h-4" />
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

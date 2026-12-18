@@ -26,15 +26,30 @@ export interface Course {
   badgeLabel: string; // for accessibility (X3)
 }
 
+export interface IfThenPlan {
+  obstacle: string;
+  plan: string;
+  author?: "student" | "coach_suggested";
+}
+
+export interface WOOPGoal {
+  id?: string;
+  wish: string;
+  outcome: string;
+  obstacle: string;
+  plan: string;
+  targetDay?: DayOfWeek;
+}
+
 export interface FixedCommitment {
   id: string;
-  title: string; // constraint-focused (e.g. "Work Shift", "Lecture")
+  title: string; // constraint-focused (e.g. "Work Shift", "Lecture", "House Chores")
   dayOfWeek: DayOfWeek;
   startTime: string; // "HH:MM" 24h
   endTime: string; // "HH:MM" 24h
   travelPaddingMinutes: number; // default 15 (O8)
-  locked: true; // immutable to AI (S13, O4)
-  category: "class" | "job" | "obligation";
+  locked: boolean; // default true, can be unlocked/cleared upon student review
+  category: "class" | "job" | "obligation" | "general";
 }
 
 export interface AssignmentStep {
@@ -49,14 +64,17 @@ export interface AssignmentStep {
 
 export interface Assignment {
   id: string;
-  courseId: string;
+  courseId: string; // course id or "general"
   title: string;
   dueDate: string; // ISO date string YYYY-MM-DD
   dueDay: DayOfWeek;
   dueTime: string; // "HH:MM"
   estimatedTotalMins: number;
   status: "scoping" | "scheduled" | "completed";
+  category?: "course" | "general" | "chore" | "wellness";
   steps: AssignmentStep[]; // (B1)
+  ifThenPlan?: IfThenPlan;
+  woop?: WOOPGoal;
   sourceLine?: string; // from syllabus extraction (O3)
 }
 
@@ -122,10 +140,14 @@ export interface AgenticActionPayload {
       courseId?: string;
       dueDay: DayOfWeek;
       dueDate?: string;
+      category?: "course" | "general" | "chore" | "wellness";
       steps: { title: string; estimatedMins: number }[];
+      ifThenPlan?: IfThenPlan;
     };
   };
   summary: string;
+  requiresApproval?: boolean; // Human-in-the-loop explicit consent
+  approved?: boolean;
 }
 
 export interface CoachMessage {
