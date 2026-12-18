@@ -106,6 +106,28 @@ export interface SyllabusCandidateItem {
   confirmed: boolean;
 }
 
+export interface AgenticActionPayload {
+  type: "add_study_block" | "add_assignment";
+  data: {
+    studyBlock?: {
+      title: string;
+      dayOfWeek: DayOfWeek;
+      startTime: string;
+      endTime: string;
+      courseId?: string;
+      durationMins?: number;
+    };
+    assignment?: {
+      title: string;
+      courseId?: string;
+      dueDay: DayOfWeek;
+      dueDate?: string;
+      steps: { title: string; estimatedMins: number }[];
+    };
+  };
+  summary: string;
+}
+
 export interface CoachMessage {
   id: string;
   sender: "coach" | "student" | "system";
@@ -114,6 +136,8 @@ export interface CoachMessage {
   stage?: number;
   reasoning?: string; // AI coach visible reasoning process
   whyExplanation?: string; // (X2)
+  agenticAction?: AgenticActionPayload; // Agentic creation of blocks/assignments
+  isActionApplied?: boolean;
   actions?: {
     id: string;
     label: string;

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import {
   Shield,
   RotateCcw,
@@ -20,7 +20,10 @@ import {
   Briefcase,
   Flame,
   Compass,
-  Play
+  Play,
+  Zap,
+  Coffee,
+  GraduationCap
 } from "lucide-react";
 import {
   CoachMode,
@@ -46,7 +49,7 @@ import { PlanDiffModal } from "@/components/PlanDiffModal";
 import { PrivacyHubModal } from "@/components/PrivacyHubModal";
 import { SyllabusImportModal } from "@/components/SyllabusImportModal";
 import { OnboardingModal } from "@/components/OnboardingModal";
-import { FocusWorkModal } from "@/components/FocusWorkModal";
+import { FocusWorkPage } from "@/components/FocusWorkPage";
 import { ScheduleAdjustModal } from "@/components/ScheduleAdjustModal";
 import { WeeklyReflectModal } from "@/components/WeeklyReflectModal";
 
@@ -183,17 +186,27 @@ export default function Home() {
     }
   ]);
 
-  // 2. Interactive Modals State
+  // 2. Navigation & Interactive Modals State
+  const [activePage, setActivePage] = useState<"dashboard" | "focus">("dashboard");
   const [pendingDiff, setPendingDiff] = useState<PlanDiffPreviewData | null>(null);
   const [isPrivacyOpen, setIsPrivacyOpen] = useState(false);
   const [isSyllabusOpen, setIsSyllabusOpen] = useState(false);
   const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
 
-  // New Modal States for Steps 1, 4, 5, 6
+  // Modal States
   const [isOnboardingOpen, setIsOnboardingOpen] = useState(false);
-  const [isFocusWorkOpen, setIsFocusWorkOpen] = useState(false);
   const [isAdjustOpen, setIsAdjustOpen] = useState(false);
   const [isReflectOpen, setIsReflectOpen] = useState(false);
+
+  // Automatically trigger onboarding wizard for first-time visitors
+  useEffect(() => {
+    if (typeof window !== "undefined") {
+      const onboarded = localStorage.getItem("allearna_onboarding_completed");
+      if (!onboarded) {
+        setIsOnboardingOpen(true);
+      }
+    }
+  }, []);
 
   // Coach Chat Loading State
   const [isCoachLoading, setIsCoachLoading] = useState(false);
@@ -455,8 +468,8 @@ export default function Home() {
       return;
     }
 
-    if (lower.includes("focus") || lower.includes("timer") || lower.includes("do work")) {
-      setIsFocusWorkOpen(true);
+    if (lower.includes("focus") || lower.includes("timer") || lower.includes("do work") || lower.includes("focus session")) {
+      setActivePage("focus");
       return;
     }
 
@@ -483,6 +496,57 @@ export default function Home() {
       });
 
       const data = await res.json();
+
+      // Agentic Execution: Live modification of calendar study blocks and task breakdowns
+      let actionApplied = false;
+      if (data.agenticAction) {
+        if (data.agenticAction.type === "add_study_block" && data.agenticAction.studyBlock) {
+          const sb = data.agenticAction.studyBlock;
+          const newBlock: StudyBlock = {
+            id: `sb-agentic-${Date.now()}`,
+            title: sb.title || "Study Session",
+            courseId: sb.courseId || courses[0]?.id || "c1",
+            dayOfWeek: sb.dayOfWeek || "Wed",
+            startTime: sb.startTime || "14:00",
+            endTime: sb.endTime || "15:30",
+            durationMins: sb.durationMins || 90,
+            isProtectedRest: false
+          };
+          setStudyBlocks((prev) => [...prev, newBlock]);
+          actionApplied = true;
+        } else if (data.agenticAction.type === "add_assignment" && data.agenticAction.assignment) {
+          const as = data.agenticAction.assignment;
+          const newAsId = `as-agentic-${Date.now()}`;
+          const newSteps = (as.steps && as.steps.length > 0)
+            ? as.steps.map((st: any, idx: number) => ({
+                id: `st-agentic-${Date.now()}-${idx + 1}`,
+                assignmentId: newAsId,
+                title: st.title || `Micro-step ${idx + 1}`,
+                estimatedMins: st.estimatedMins || 45,
+                status: "todo" as const,
+                order: idx + 1
+              }))
+            : [
+                { id: `st-agentic-${Date.now()}-1`, assignmentId: newAsId, title: "Review assignment guidelines & prompt", estimatedMins: 30, status: "todo" as const, order: 1 },
+                { id: `st-agentic-${Date.now()}-2`, assignmentId: newAsId, title: "Draft core outline & arguments", estimatedMins: 60, status: "todo" as const, order: 2 },
+                { id: `st-agentic-${Date.now()}-3`, assignmentId: newAsId, title: "Proofread and submission verification", estimatedMins: 30, status: "todo" as const, order: 3 }
+              ];
+          const newAssignment: Assignment = {
+            id: newAsId,
+            courseId: as.courseId || courses[0]?.id || "c1",
+            title: as.title || "New Assignment",
+            dueDate: as.dueDate || "2026-10-23",
+            dueDay: as.dueDay || "Fri",
+            dueTime: as.dueTime || "23:59",
+            estimatedTotalMins: as.estimatedTotalMins || newSteps.reduce((acc: number, s: any) => acc + s.estimatedMins, 0),
+            status: "scheduled",
+            steps: newSteps
+          };
+          setAssignments((prev) => [...prev, newAssignment]);
+          actionApplied = true;
+        }
+      }
+
       setMessages((prev) => [
         ...prev,
         {
@@ -492,6 +556,8 @@ export default function Home() {
           timestamp: "Just now",
           reasoning: data.reasoning,
           whyExplanation: data.whyExplanation,
+          agenticAction: data.agenticAction,
+          isActionApplied: actionApplied,
           actions: data.suggestedActions?.map((act: string, idx: number) => ({
             id: `act-${Date.now()}-${idx}`,
             label: act,
@@ -558,6 +624,9 @@ export default function Home() {
     courses: Course[];
     commitments: FixedCommitment[];
   }) => {
+    if (typeof window !== "undefined") {
+      localStorage.setItem("allearna_onboarding_completed", "true");
+    }
     setProfile(data.profile);
     setCourses(data.courses);
     setCommitments(data.commitments);
@@ -580,147 +649,156 @@ export default function Home() {
   };
 
   return (
-    <div className="flex flex-col h-screen max-h-screen bg-slate-100 text-slate-800 overflow-hidden font-sans">
+    <div className="flex flex-col h-screen max-h-screen bg-[#FAF7F2] text-[#242B35] overflow-hidden font-sans">
       {/* Top Application Bar */}
-      <header className="h-14 bg-white border-b border-slate-200/80 px-5 flex items-center justify-between shrink-0 shadow-2xs z-10">
+      <header className="h-14 bg-white/90 backdrop-blur-md border-b border-[#EFE8DF] px-5 flex items-center justify-between shrink-0 shadow-2xs z-10">
         <div className="flex items-center gap-3">
-          <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-indigo-600 to-violet-600 flex items-center justify-center text-white font-bold text-sm shadow-sm shadow-indigo-200">
-            A
+          <div className="w-9 h-9 rounded-2xl bg-gradient-to-br from-[#D96B43] to-[#C85A32] flex items-center justify-center text-white font-bold text-sm shadow-sm shadow-[#D96B43]/20">
+            <GraduationCap className="w-5 h-5" />
           </div>
           <div>
-            <h1 className="text-sm font-bold tracking-tight text-slate-900 flex items-center gap-2">
-              Allearna <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700">Student Coach</span>
+            <h1 className="text-sm font-bold tracking-tight text-[#242B35] flex items-center gap-2">
+              Allearna <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-[#FDF3E3] text-[#B87A14] border border-[#F2DEBF]">Collegiate Coach</span>
             </h1>
-            <p className="text-[10px] text-slate-500">Adaptive AI Student Time-Management & Executive Functioning Coach</p>
+            <p className="text-[10px] text-[#6B7280]">Adaptive Student Time-Management & Executive Functioning Coach</p>
           </div>
         </div>
 
-        {/* Action Controls (Replaced persona presets with Onboarding & Profile Customizer) */}
+        {/* Student Context Status Pill */}
+        <div className="hidden md:flex items-center gap-2 px-3 py-1 bg-[#F5F0E8] border border-[#EFE8DF] rounded-2xl text-xs text-[#242B35]">
+          <Coffee className="w-3.5 h-3.5 text-[#D96B43]" />
+          <span>Student: <strong>{profile.name}</strong></span>
+          <span className="text-[#EFE8DF]">•</span>
+          <span className="capitalize">{profile.mode === "collaborative" ? "Collaborative" : "Student-Led"}</span>
+          <span className="text-[#EFE8DF]">•</span>
+          <span><strong>{profile.sessionCapMins}m</strong> Cap</span>
+        </div>
+
+        {/* Action Controls */}
         <div className="flex items-center gap-2">
-          {/* New Student Onboarding Button */}
+          {/* Start Focus Session Button (Dedicated Page) */}
           <button
-            onClick={() => setIsOnboardingOpen(true)}
-            className="flex items-center gap-1.5 text-xs px-3 py-1.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 rounded-xl font-semibold transition"
-            title="Start fresh with onboarding questions"
+            onClick={() => setActivePage("focus")}
+            className="flex items-center gap-1.5 text-xs px-3.5 py-1.5 bg-[#D96B43] hover:bg-[#C85A32] text-white rounded-2xl font-bold shadow-xs shadow-[#D96B43]/25 transition"
+            title="Open dedicated focus work session with timer and checklist"
           >
-            <Sparkles className="w-3.5 h-3.5" />
-            <span>New Student Onboarding</span>
+            <Zap className="w-3.5 h-3.5 fill-current" />
+            <span>Start Focus Session</span>
+          </button>
+
+          {/* Adjust Schedule Button */}
+          <button
+            onClick={() => setIsAdjustOpen(true)}
+            className="flex items-center gap-1.5 text-xs px-3 py-1.5 bg-white hover:bg-[#F3EDE2] text-[#242B35] border border-[#EFE8DF] rounded-2xl font-semibold transition"
+            title="Adjust schedule when work shifts or unexpected events happen"
+          >
+            <RotateCcw className="w-3.5 h-3.5 text-[#D96B43]" />
+            <span className="hidden sm:inline">Adjust Schedule</span>
+          </button>
+
+          {/* End of Week Reflection Button */}
+          <button
+            onClick={() => setIsReflectOpen(true)}
+            className="flex items-center gap-1.5 text-xs px-3 py-1.5 bg-white hover:bg-[#F3EDE2] text-[#242B35] border border-[#EFE8DF] rounded-2xl font-semibold transition"
+            title="End of week review, calibration, and rest celebration"
+          >
+            <Compass className="w-3.5 h-3.5 text-[#4A8282]" />
+            <span className="hidden lg:inline">End of Week Reflection</span>
           </button>
 
           {/* Edit Profile & Courses Button */}
           <button
             onClick={() => setIsProfileModalOpen(true)}
-            className="flex items-center gap-1.5 text-xs px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl font-medium transition"
+            className="flex items-center gap-1.5 text-xs px-2.5 py-1.5 bg-white hover:bg-[#F3EDE2] text-[#6B7280] hover:text-[#242B35] border border-[#EFE8DF] rounded-2xl font-medium transition"
             title="Edit student name, courses, or work shifts"
           >
-            <Settings className="w-3.5 h-3.5 text-slate-600" />
-            <span className="hidden sm:inline">Edit Profile & Shifts</span>
+            <Settings className="w-3.5 h-3.5 text-[#6B7280]" />
+            <span className="hidden xl:inline">Profile & Shifts</span>
           </button>
 
           {/* Privacy Hub Button */}
           <button
             onClick={() => setIsPrivacyOpen(true)}
-            className="flex items-center gap-1.5 text-xs px-3 py-1.5 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-200/80 rounded-xl font-medium transition"
+            className="flex items-center gap-1.5 text-xs px-2.5 py-1.5 bg-[#F0F7F5] text-[#4A8282] hover:bg-[#E2F0EC] border border-[#D5EAE5] rounded-2xl font-medium transition"
+            title="View student privacy and data controls"
           >
             <Shield className="w-3.5 h-3.5" />
-            <span className="hidden sm:inline">Privacy Hub</span>
+            <span className="hidden xl:inline">Privacy</span>
           </button>
         </div>
       </header>
 
-      {/* 6-Stage Journey Tracker (All 6 stages are interactive and clickable) */}
-      <div className="bg-white border-b border-slate-200/60 px-6 py-2 flex items-center justify-between text-xs overflow-x-auto shrink-0">
-        <div className="flex items-center gap-6 min-w-[680px]">
-          {[
-            { num: 1, label: "Onboard", action: () => setIsOnboardingOpen(true) },
-            { num: 2, label: "Break Down", action: () => setProfile((p) => ({ ...p, activeJourneyStage: 2 })) },
-            { num: 3, label: "Plan Week", action: handleTriggerWeeklyPlan },
-            { num: 4, label: "Do Work", action: () => { setProfile((p) => ({ ...p, activeJourneyStage: 4 })); setIsFocusWorkOpen(true); } },
-            { num: 5, label: "Adjust", action: () => { setProfile((p) => ({ ...p, activeJourneyStage: 5 })); setIsAdjustOpen(true); } },
-            { num: 6, label: "Reflect", action: () => { setProfile((p) => ({ ...p, activeJourneyStage: 6 })); setIsReflectOpen(true); } }
-          ].map((st) => (
-            <button
-              key={st.num}
-              onClick={st.action}
-              className="flex items-center gap-2 hover:opacity-80 transition cursor-pointer group"
-              title={`Click to open Step ${st.num}: ${st.label}`}
-            >
-              <span
-                className={`w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-bold transition ${
-                  st.num <= profile.activeJourneyStage
-                    ? "bg-indigo-600 text-white shadow-2xs"
-                    : "bg-slate-100 text-slate-400 group-hover:bg-slate-200"
-                }`}
-              >
-                {st.num}
-              </span>
-              <span
-                className={`text-[11px] font-medium transition ${
-                  st.num === profile.activeJourneyStage
-                    ? "text-indigo-900 font-bold underline underline-offset-4"
-                    : "text-slate-500 group-hover:text-slate-800"
-                }`}
-              >
-                {st.label}
-              </span>
-            </button>
-          ))}
-        </div>
-
-        <div className="text-[11px] text-slate-500 hidden md:flex items-center gap-2">
-          <span>Student: <strong className="text-slate-800">{profile.name}</strong></span>
-          <span>•</span>
-          <span>Mode: <strong className="text-slate-800 capitalize">{profile.mode === "collaborative" ? "Collaborative" : "Student-Led"}</strong></span>
-          <span>•</span>
-          <span>Cap: <strong className="text-slate-800">{profile.sessionCapMins}m</strong></span>
-        </div>
-      </div>
-
-      {/* Split-Pane Main Body */}
-      <main className="flex-1 grid grid-cols-1 lg:grid-cols-12 gap-4 p-4 overflow-hidden">
-        {/* Left Area (7 cols): Calendar + Task Breakdown */}
-        <section className="lg:col-span-7 flex flex-col gap-4 h-full overflow-hidden">
-          <div className="flex-1 min-h-[320px]">
-            <WeeklyCalendar
-              commitments={commitments}
-              studyBlocks={studyBlocks}
-              courses={courses}
-              mode={profile.mode}
-              onAddBlockManually={(b) => setStudyBlocks((prev) => [...prev, b])}
-              onDeleteBlock={(id) => setStudyBlocks((prev) => prev.filter((b) => b.id !== id))}
-              onDeleteCommitment={(id) => setCommitments((prev) => prev.filter((c) => c.id !== id))}
-              onTriggerStudentLedReview={handleTriggerStudentLedReview}
-            />
-          </div>
-          <div className="h-64 shrink-0">
-            <TaskBreakdownPanel
-              assignments={assignments}
-              courses={courses}
-              mode={profile.mode}
-              onToggleStepDone={handleToggleStepDone}
-              onRecordTimeCheck={handleRecordTimeCheck}
-              onRequestBreakdown={handleRequestBreakdown}
-            />
-          </div>
-        </section>
-
-        {/* Right Area (5 cols): AI Coach Chat & Actions */}
-        <section className="lg:col-span-5 h-full overflow-hidden">
-          <CoachChat
-            messages={messages}
-            profile={profile}
-            mode={profile.mode}
-            isLoading={isCoachLoading}
-            onSendMessage={handleSendMessage}
-            onTriggerWeeklyPlan={handleTriggerWeeklyPlan}
-            onFastForwardWeek={handleFastForwardWeek}
-            onOpenSyllabusModal={() => setIsSyllabusOpen(true)}
-            onSwitchMode={handleSwitchMode}
+      {/* Main Content Area: Focus Page vs Dashboard */}
+      {activePage === "focus" ? (
+        <div className="flex-1 overflow-hidden">
+          <FocusWorkPage
+            assignments={assignments}
+            studyBlocks={studyBlocks}
+            onBackToDashboard={() => setActivePage("dashboard")}
+            onToggleStepDone={handleToggleStepDone}
+            onRecordTimeCheck={handleRecordTimeCheck}
+            onSessionComplete={(mins, friction) => {
+              setActivePage("dashboard");
+              setMessages((prev) => [
+                ...prev,
+                {
+                  id: `msg-focus-${Date.now()}`,
+                  sender: "coach",
+                  text: `🎉 Fantastic focus session! You logged ${mins} minutes of deep work (Note: "${friction}"). Your momentum is building!`,
+                  timestamp: "Just now",
+                  reasoning: `Recorded ${mins}m focus session. Energy check: ${friction}.`,
+                  whyExplanation: "Acknowledging completed focus sessions strengthens dopamine pathways and makes starting easier next time."
+                }
+              ]);
+            }}
           />
-        </section>
-      </main>
+        </div>
+      ) : (
+        <main className="flex-1 grid grid-cols-1 lg:grid-cols-12 gap-4 p-4 overflow-hidden">
+          {/* Left Area (7 cols): Calendar + Task Breakdown */}
+          <section className="lg:col-span-7 flex flex-col gap-4 h-full overflow-hidden">
+            <div className="flex-1 min-h-[320px]">
+              <WeeklyCalendar
+                commitments={commitments}
+                studyBlocks={studyBlocks}
+                courses={courses}
+                mode={profile.mode}
+                onAddBlockManually={(b) => setStudyBlocks((prev) => [...prev, b])}
+                onDeleteBlock={(id) => setStudyBlocks((prev) => prev.filter((b) => b.id !== id))}
+                onDeleteCommitment={(id) => setCommitments((prev) => prev.filter((c) => c.id !== id))}
+                onTriggerStudentLedReview={handleTriggerStudentLedReview}
+              />
+            </div>
+            <div className="h-64 shrink-0">
+              <TaskBreakdownPanel
+                assignments={assignments}
+                courses={courses}
+                mode={profile.mode}
+                onToggleStepDone={handleToggleStepDone}
+                onRecordTimeCheck={handleRecordTimeCheck}
+                onRequestBreakdown={handleRequestBreakdown}
+              />
+            </div>
+          </section>
 
-      {/* Step 1: Onboarding Questions Modal */}
+          {/* Right Area (5 cols): AI Coach Chat & Actions */}
+          <section className="lg:col-span-5 h-full overflow-hidden">
+            <CoachChat
+              messages={messages}
+              profile={profile}
+              mode={profile.mode}
+              isLoading={isCoachLoading}
+              onSendMessage={handleSendMessage}
+              onTriggerWeeklyPlan={handleTriggerWeeklyPlan}
+              onFastForwardWeek={handleFastForwardWeek}
+              onOpenSyllabusModal={() => setIsSyllabusOpen(true)}
+              onSwitchMode={handleSwitchMode}
+            />
+          </section>
+        </main>
+      )}
+
+      {/* Onboarding Questions Modal */}
       <OnboardingModal
         isOpen={isOnboardingOpen}
         initialProfile={profile}
@@ -730,30 +808,7 @@ export default function Home() {
         onClose={() => setIsOnboardingOpen(false)}
       />
 
-      {/* Step 4: Do Work (Focus Session Timer & Real-Time Checklist) */}
-      <FocusWorkModal
-        isOpen={isFocusWorkOpen}
-        assignments={assignments}
-        studyBlocks={studyBlocks}
-        onClose={() => setIsFocusWorkOpen(false)}
-        onToggleStepDone={handleToggleStepDone}
-        onRecordTimeCheck={handleRecordTimeCheck}
-        onSessionComplete={(mins, friction) => {
-          setMessages((prev) => [
-            ...prev,
-            {
-              id: `msg-focus-${Date.now()}`,
-              sender: "coach",
-              text: `🎉 Great focus session! You logged ${mins} minutes of deep work (Note: "${friction}"). Your momentum is building!`,
-              timestamp: "Just now",
-              reasoning: `Recorded ${mins}m focus session. Energy state: ${friction}.`,
-              whyExplanation: "Acknowledging completed focus sessions strengthens dopamine pathways and makes starting easier next time."
-            }
-          ]);
-        }}
-      />
-
-      {/* Step 5: Adjust Schedule (Mid-Week Replan) */}
+      {/* Adjust Schedule Modal (Mid-Week Replan) */}
       <ScheduleAdjustModal
         isOpen={isAdjustOpen}
         studyBlocks={studyBlocks}
@@ -767,7 +822,7 @@ export default function Home() {
         }}
       />
 
-      {/* Step 6: Weekly Reflection & Calibration */}
+      {/* End of Week Reflection & Calibration Modal */}
       <WeeklyReflectModal
         isOpen={isReflectOpen}
         profile={profile}

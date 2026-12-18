@@ -167,21 +167,26 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
       <div className="relative w-full max-w-2xl bg-white rounded-3xl shadow-2xl border border-slate-200 overflow-hidden flex flex-col max-h-[92vh] animate-in fade-in zoom-in-95 duration-200">
         {/* Header with Step Indicator */}
-        <div className="px-6 py-4 border-b border-slate-100 bg-gradient-to-r from-indigo-50/70 via-white to-slate-50/50 flex items-center justify-between">
+        <div className="px-6 py-4 border-b border-[#EFE8DF] bg-gradient-to-r from-[#FFF9F5] via-white to-[#FDF8F3] flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-2xl bg-indigo-600 flex items-center justify-center text-white shadow-md shadow-indigo-200">
+            <div className="w-10 h-10 rounded-2xl bg-[#D96B43] flex items-center justify-center text-white shadow-md shadow-[#D96B43]/20">
               <Sparkles className="w-5 h-5" />
             </div>
             <div>
-              <h2 className="text-base font-bold text-slate-900">Welcome to Allearna</h2>
-              <p className="text-xs text-slate-500">Step {step} of 4 • Student Onboarding</p>
+              <h2 className="text-base font-bold text-[#242B35]">Welcome to Allearna</h2>
+              <p className="text-xs text-[#6B7280]">
+                {step === 1 && "Getting Started • Profile & Coaching Mode"}
+                {step === 2 && "Getting Started • Your Semester Courses"}
+                {step === 3 && "Getting Started • Fixed Commitments & Jobs"}
+                {step === 4 && "Getting Started • Pacing & Buffers"}
+              </p>
             </div>
           </div>
 
           {onClose && (
             <button
               onClick={onClose}
-              className="p-1.5 text-slate-400 hover:text-slate-600 rounded-xl hover:bg-slate-100 transition"
+              className="p-1.5 text-slate-400 hover:text-[#242B35] rounded-xl hover:bg-[#F3EDE2] transition"
               title="Close"
             >
               <X className="w-5 h-5" />
@@ -190,9 +195,9 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
         </div>
 
         {/* Progress Bar */}
-        <div className="w-full bg-slate-100 h-1.5">
+        <div className="w-full bg-[#EFE8DF] h-1.5">
           <div
-            className="bg-gradient-to-r from-indigo-600 to-violet-600 h-1.5 transition-all duration-300"
+            className="bg-[#D96B43] h-1.5 transition-all duration-300"
             style={{ width: `${(step / 4) * 100}%` }}
           />
         </div>
@@ -503,12 +508,12 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
               </div>
 
               {/* Ready summary banner */}
-              <div className="p-4 rounded-2xl bg-gradient-to-r from-indigo-500 to-violet-600 text-white space-y-1.5 shadow-sm">
+              <div className="p-4 rounded-2xl bg-gradient-to-r from-[#D96B43] to-[#C85A32] text-white space-y-1.5 shadow-sm">
                 <div className="flex items-center gap-2 font-bold text-sm">
                   <CheckCircle2 className="w-4 h-4 text-emerald-300" />
                   <span>All Set, {name || "Student"}!</span>
                 </div>
-                <p className="text-xs text-indigo-100 leading-relaxed">
+                <p className="text-xs text-[#FAF7F2]/90 leading-relaxed">
                   You are starting in <strong className="text-white capitalize">{mode === "collaborative" ? "Collaborative" : "Student-Led"} Mode</strong> with {courses.length} courses and {commitments.length} fixed life commitments. Click below to enter your workspace.
                 </p>
               </div>
@@ -533,17 +538,17 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
           {step < 4 ? (
             <button
               onClick={() => setStep(step + 1)}
-              className="px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-xl text-xs shadow-md shadow-indigo-200 transition flex items-center gap-1.5"
+              className="px-5 py-2.5 bg-[#D96B43] hover:bg-[#C85A32] text-white font-semibold rounded-xl text-xs shadow-md shadow-[#D96B43]/20 transition flex items-center gap-1.5"
             >
-              Next Step
+              Continue
               <ArrowRight className="w-3.5 h-3.5" />
             </button>
           ) : (
             <button
               onClick={handleFinish}
-              className="px-6 py-2.5 bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-700 hover:to-violet-700 text-white font-bold rounded-xl text-xs shadow-md shadow-indigo-200 transition flex items-center gap-1.5"
+              className="px-6 py-2.5 bg-[#D96B43] hover:bg-[#C85A32] text-white font-bold rounded-xl text-xs shadow-md shadow-[#D96B43]/20 transition flex items-center gap-1.5"
             >
-              Start Planning
+              Enter Workspace
               <Sparkles className="w-3.5 h-3.5" />
             </button>
           )}

@@ -77,21 +77,21 @@ export const WeeklyReflectModal: React.FC<WeeklyReflectModalProps> = ({
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
       <div className="relative w-full max-w-2xl bg-white rounded-3xl shadow-2xl border border-slate-200 overflow-hidden flex flex-col max-h-[92vh] animate-in fade-in zoom-in-95 duration-200">
         {/* Header */}
-        <div className="px-6 py-4 border-b border-slate-100 bg-gradient-to-r from-emerald-50/70 via-white to-teal-50/50 flex items-center justify-between">
+        <div className="px-6 py-4 border-b border-[#EFE8DF] bg-gradient-to-r from-[#F0F7F5] via-white to-[#FAF7F2] flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-2xl bg-emerald-600 flex items-center justify-center text-white shadow-md shadow-emerald-200">
+            <div className="w-10 h-10 rounded-2xl bg-[#4A8282] flex items-center justify-center text-white shadow-md shadow-[#4A8282]/20">
               <Compass className="w-5 h-5" />
             </div>
             <div>
-              <h2 className="text-base font-bold text-slate-900">Step 6: Weekly Reflection & Calibration</h2>
-              <p className="text-xs text-slate-500">
+              <h2 className="text-base font-bold text-[#242B35]">End of Week Reflection & Calibration</h2>
+              <p className="text-xs text-[#6B7280]">
                 Retrospective review, time calibration insights & rest celebration
               </p>
             </div>
           </div>
           <button
             onClick={onClose}
-            className="p-1.5 text-slate-400 hover:text-slate-600 rounded-xl hover:bg-slate-100 transition"
+            className="p-1.5 text-slate-400 hover:text-[#242B35] rounded-xl hover:bg-[#F3EDE2] transition"
           >
             <X className="w-5 h-5" />
           </button>
@@ -215,7 +215,7 @@ export const WeeklyReflectModal: React.FC<WeeklyReflectModalProps> = ({
           </button>
           <button
             onClick={handleSave}
-            className="px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl text-xs shadow-md shadow-emerald-200 transition flex items-center gap-1.5"
+            className="px-5 py-2.5 bg-[#4A8282] hover:bg-[#3D6E6E] text-white font-bold rounded-xl text-xs shadow-md shadow-[#4A8282]/20 transition flex items-center gap-1.5"
           >
             <CheckCircle2 className="w-4 h-4" />
             Save Reflection & Calibrate
