@@ -38,7 +38,8 @@ interface WeeklyCalendarProps {
   onDeleteBlock: (id: string) => void;
   onTriggerStudentLedReview: () => void;
   onDeleteCommitment?: (id: string) => void;
-  onSyncGoogleCalendar?: () => void;
+  onAddCommitment?: (commitment: FixedCommitment) => void;
+  onSyncGoogleCalendar?: (monthRange?: { timeMin: string; timeMax: string; monthName: string }) => void;
   isSyncingGoogle?: boolean;
 }
 
@@ -74,14 +75,25 @@ export const WeeklyCalendar: React.FC<WeeklyCalendarProps> = ({
   onDeleteBlock,
   onTriggerStudentLedReview,
   onDeleteCommitment,
+  onAddCommitment,
   onSyncGoogleCalendar,
   isSyncingGoogle = false
 }) => {
   const [viewMode, setViewMode] = useState<"week" | "month">("week");
   const [currentMonthIndex, setCurrentMonthIndex] = useState(0); // 0 = current month
+  const [weekOffset, setWeekOffset] = useState(0); // 0 = current week
   const [timeFormat, setTimeFormat] = useState<"12h" | "24h">("12h");
   const [isAddingBlock, setIsAddingBlock] = useState(false);
   const [selectedItem, setSelectedItem] = useState<CalendarItemModalData | null>(null);
+
+  // Advance Month Booking State
+  const [advanceBookingDate, setAdvanceBookingDate] = useState<string | null>(null);
+  const [advanceBookingType, setAdvanceBookingType] = useState<"study" | "commitment">("study");
+  const [advanceTitle, setAdvanceTitle] = useState("");
+  const [advanceStart, setAdvanceStart] = useState("10:00");
+  const [advanceEnd, setAdvanceEnd] = useState("11:30");
+  const [advanceCourseId, setAdvanceCourseId] = useState("");
+  const [advanceCategory, setAdvanceCategory] = useState<"class" | "job" | "obligation" | "general">("general");
 
   const [newTitle, setNewTitle] = useState("");
   const [newDay, setNewDay] = useState<DayOfWeek>("Mon");
@@ -99,6 +111,15 @@ export const WeeklyCalendar: React.FC<WeeklyCalendarProps> = ({
     const h12 = h % 12 === 0 ? 12 : h % 12;
     return `${h12}:${m} ${period}`;
   };
+
+  // Month Calculation
+  const today = new Date();
+  const displayDate = new Date(today.getFullYear(), today.getMonth() + currentMonthIndex, 1);
+  const monthName = displayDate.toLocaleString("default", { month: "long", year: "numeric" });
+  const daysInMonth = new Date(displayDate.getFullYear(), displayDate.getMonth() + 1, 0).getDate();
+  const firstDayOfMonth = new Date(displayDate.getFullYear(), displayDate.getMonth(), 1).getDay(); // 0 is Sunday
+  // Normalize starting day to Monday (0 = Mon, 6 = Sun)
+  const startingCol = (firstDayOfMonth + 6) % 7;
 
   const getCourseColor = (courseId?: string) => {
     const c = courses.find((x) => x.id === courseId);
@@ -134,14 +155,70 @@ export const WeeklyCalendar: React.FC<WeeklyCalendarProps> = ({
     setNewTitle("");
   };
 
-  // Month Calculation
-  const today = new Date();
-  const displayDate = new Date(today.getFullYear(), today.getMonth() + currentMonthIndex, 1);
-  const monthName = displayDate.toLocaleString("default", { month: "long", year: "numeric" });
-  const daysInMonth = new Date(displayDate.getFullYear(), displayDate.getMonth() + 1, 0).getDate();
-  const firstDayOfMonth = new Date(displayDate.getFullYear(), displayDate.getMonth(), 1).getDay(); // 0 is Sunday
-  // Normalize starting day to Monday (0 = Mon, 6 = Sun)
-  const startingCol = (firstDayOfMonth + 6) % 7;
+  // Active Week calculation
+  const now = new Date();
+  const currentDayIndex = (now.getDay() + 6) % 7; // 0 = Mon, 6 = Sun
+  const mondayDate = new Date(now);
+  mondayDate.setDate(now.getDate() - currentDayIndex + weekOffset * 7);
+
+  const weekDayDates = DAYS_OF_WEEK.map((day, i) => {
+    const d = new Date(mondayDate);
+    d.setDate(mondayDate.getDate() + i);
+    return {
+      day,
+      date: d,
+      dateStr: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`,
+      label: d.toLocaleDateString("default", { month: "short", day: "numeric" })
+    };
+  });
+
+  const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+
+  const handleSaveAdvanceBooking = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!advanceTitle.trim() || !advanceBookingDate) return;
+
+    const [y, m, d] = advanceBookingDate.split("-").map(Number);
+    const dateObj = new Date(y, m - 1, d);
+    const dayOfWeek = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][dateObj.getDay()] as DayOfWeek;
+
+    const [sh, sm] = advanceStart.split(":").map(Number);
+    const [eh, em] = advanceEnd.split(":").map(Number);
+    const durationMins = Math.max(15, (eh * 60 + em) - (sh * 60 + sm));
+
+    if (advanceBookingType === "study") {
+      const block: StudyBlock = {
+        id: `advance-sb-${Date.now()}`,
+        title: advanceTitle.trim(),
+        dayOfWeek,
+        startTime: advanceStart,
+        endTime: advanceEnd,
+        durationMins,
+        courseId: advanceCourseId || undefined,
+        monthDate: advanceBookingDate,
+        isStudentAuthored: true
+      };
+      onAddBlockManually(block);
+    } else {
+      if (onAddCommitment) {
+        const comm: FixedCommitment = {
+          id: `advance-fc-${Date.now()}`,
+          title: advanceTitle.trim(),
+          dayOfWeek,
+          startTime: advanceStart,
+          endTime: advanceEnd,
+          travelPaddingMinutes: 15,
+          locked: true,
+          category: advanceCategory,
+          monthDate: advanceBookingDate
+        };
+        onAddCommitment(comm);
+      }
+    }
+
+    setAdvanceBookingDate(null);
+    setAdvanceTitle("");
+  };
 
   return (
     <div className="bg-[var(--bg-surface)] rounded-3xl border border-[var(--border-subtle)] shadow-xs flex flex-col h-full overflow-hidden text-[var(--text-main)]">
@@ -196,6 +273,33 @@ export const WeeklyCalendar: React.FC<WeeklyCalendarProps> = ({
             </button>
           </div>
 
+          {/* Week Navigation if in Week Mode */}
+          {viewMode === "week" && (
+            <div className="flex items-center gap-1 bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl p-0.5">
+              <button
+                onClick={() => setWeekOffset((prev) => prev - 1)}
+                className="p-1 text-[var(--text-muted)] hover:text-[var(--text-main)] rounded-lg"
+                title="Previous Week"
+              >
+                <ChevronLeft className="w-3.5 h-3.5" />
+              </button>
+              <button
+                onClick={() => setWeekOffset(0)}
+                className="text-[11px] px-1.5 font-semibold hover:text-[#D96B43]"
+                title="Reset to Current Week"
+              >
+                {weekOffset === 0 ? "This Week" : `Week ${weekOffset > 0 ? `+${weekOffset}` : weekOffset}`}
+              </button>
+              <button
+                onClick={() => setWeekOffset((prev) => prev + 1)}
+                className="p-1 text-[var(--text-muted)] hover:text-[var(--text-main)] rounded-lg"
+                title="Next Week"
+              >
+                <ChevronRight className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          )}
+
           {/* Month Navigation if in Month Mode */}
           {viewMode === "month" && (
             <div className="flex items-center gap-1 bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl p-0.5">
@@ -220,10 +324,20 @@ export const WeeklyCalendar: React.FC<WeeklyCalendarProps> = ({
           {/* Google Calendar Sync Button */}
           {onSyncGoogleCalendar && (
             <button
-              onClick={onSyncGoogleCalendar}
+              onClick={() => {
+                const targetYear = displayDate.getFullYear();
+                const targetMonth = displayDate.getMonth();
+                const startMonth = new Date(targetYear, targetMonth, 1);
+                const endMonth = new Date(targetYear, targetMonth + 1, 0, 23, 59, 59);
+                onSyncGoogleCalendar({
+                  timeMin: startMonth.toISOString(),
+                  timeMax: endMonth.toISOString(),
+                  monthName
+                });
+              }}
               disabled={isSyncingGoogle}
               className="text-[11px] px-2.5 py-1 bg-white dark:bg-slate-800 border border-[var(--border-subtle)] hover:bg-[var(--bg-subtle)] text-[var(--text-main)] rounded-xl font-semibold shadow-2xs transition flex items-center gap-1.5"
-              title="Pull commitments and lectures from Google Calendar"
+              title={`Pull commitments and lectures from Google Calendar for ${monthName}`}
             >
               <RefreshCw className={`w-3 h-3 text-[#D96B43] ${isSyncingGoogle ? "animate-spin" : ""}`} />
               <span className="hidden sm:inline">Sync Google Calendar</span>
@@ -344,22 +458,38 @@ export const WeeklyCalendar: React.FC<WeeklyCalendarProps> = ({
       {viewMode === "week" ? (
         <div className="flex-1 overflow-y-auto p-3">
           <div className="grid grid-cols-7 gap-2 min-w-[700px]">
-            {DAYS_OF_WEEK.map((day) => {
-              const dayCommitments = commitments.filter((c) => c.dayOfWeek === day);
-              const dayStudyBlocks = studyBlocks.filter((b) => b.dayOfWeek === day);
+            {DAYS_OF_WEEK.map((day, dayIndex) => {
+              const thisDayInfo = weekDayDates[dayIndex];
+              const thisDateStr = thisDayInfo?.dateStr;
+
+              // Filter commitments for this day: matches this exact date OR is a recurring weekly anchor with no specific monthDate
+              const dayCommitments = commitments.filter(
+                (c) => c.monthDate === thisDateStr || (!c.monthDate && c.dayOfWeek === day)
+              );
+              const dayStudyBlocks = studyBlocks.filter(
+                (b) => b.monthDate === thisDateStr || (!b.monthDate && b.dayOfWeek === day)
+              );
               const isSunday = day === "Sun";
+              const isToday = thisDateStr === todayStr;
 
               return (
                 <div
                   key={day}
                   className={`flex flex-col rounded-2xl border p-2 min-h-[460px] transition ${
-                    isSunday
+                    isToday
+                      ? "bg-[#D96B43]/5 border-[#D96B43]/50 dark:border-[#D96B43]/60"
+                      : isSunday
                       ? "bg-teal-50/30 dark:bg-teal-950/20 border-teal-200/60 dark:border-teal-900/40"
                       : "bg-[var(--bg-surface)] border-[var(--border-subtle)]"
                   }`}
                 >
                   <div className="flex items-center justify-between pb-2 mb-2 border-b border-[var(--border-subtle)]">
-                    <span className="font-bold text-xs">{day}</span>
+                    <div>
+                      <span className={`font-bold text-xs ${isToday ? "text-[#D96B43]" : ""}`}>{day}</span>
+                      <span className="text-[10px] text-[var(--text-subtle)] block">
+                        {thisDayInfo?.label}
+                      </span>
+                    </div>
                     <span className="text-[10px] text-[var(--text-subtle)]">
                       {dayCommitments.length + dayStudyBlocks.length} items
                     </span>
@@ -500,17 +630,25 @@ export const WeeklyCalendar: React.FC<WeeklyCalendarProps> = ({
             {Array.from({ length: daysInMonth }).map((_, idx) => {
               const dayNum = idx + 1;
               const cellDate = new Date(displayDate.getFullYear(), displayDate.getMonth(), dayNum);
+              const cellDateStr = `${cellDate.getFullYear()}-${String(cellDate.getMonth() + 1).padStart(2, "0")}-${String(dayNum).padStart(2, "0")}`;
               const dayOfWeek = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][cellDate.getDay()] as DayOfWeek;
 
-              // Match recurring weekly commitments or date-specific items
-              const dayCommitments = commitments.filter((c) => c.dayOfWeek === dayOfWeek);
-              const dayStudyBlocks = studyBlocks.filter((b) => b.dayOfWeek === dayOfWeek);
-              const isToday = today.getDate() === dayNum && today.getMonth() === displayDate.getMonth() && today.getFullYear() === displayDate.getFullYear();
+              // Match date-specific items or recurring weekly commitments
+              const dayCommitments = commitments.filter(
+                (c) => c.monthDate === cellDateStr || (!c.monthDate && c.dayOfWeek === dayOfWeek)
+              );
+              const dayStudyBlocks = studyBlocks.filter(
+                (b) => b.monthDate === cellDateStr || (!b.monthDate && b.dayOfWeek === dayOfWeek)
+              );
+              const isToday =
+                today.getDate() === dayNum &&
+                today.getMonth() === displayDate.getMonth() &&
+                today.getFullYear() === displayDate.getFullYear();
 
               return (
                 <div
                   key={`day-${dayNum}`}
-                  className={`min-h-[95px] p-2 rounded-2xl border flex flex-col justify-between transition ${
+                  className={`min-h-[100px] p-2 rounded-2xl border flex flex-col justify-between transition ${
                     isToday
                       ? "bg-[#D96B43]/10 border-[#D96B43]/60 dark:border-[#D96B43]/70 font-semibold"
                       : "bg-[var(--bg-surface)] border-[var(--border-subtle)] hover:border-[#D96B43]/40"
@@ -528,7 +666,7 @@ export const WeeklyCalendar: React.FC<WeeklyCalendarProps> = ({
                   </div>
 
                   <div className="space-y-1 my-1 overflow-y-auto max-h-[60px]">
-                    {dayCommitments.slice(0, 2).map((c) => (
+                    {dayCommitments.slice(0, 3).map((c) => (
                       <div
                         key={c.id}
                         onClick={() =>
@@ -540,13 +678,27 @@ export const WeeklyCalendar: React.FC<WeeklyCalendarProps> = ({
                             endTime: c.endTime,
                             durationMins: 0,
                             category: c.category,
-                            id: c.id
+                            id: c.id,
+                            monthDate: c.monthDate,
+                            details: c.isGoogleCalendarEvent
+                              ? "Synced from Google Calendar for this month."
+                              : c.monthDate
+                              ? `Booked in advance for ${c.monthDate}.`
+                              : "Recurring weekly commitment."
                           })
                         }
-                        className="text-[9px] p-1 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200 truncate cursor-pointer"
+                        className={`text-[9px] p-1 rounded-md truncate cursor-pointer flex items-center justify-between gap-1 ${
+                          c.isGoogleCalendarEvent
+                            ? "bg-blue-50 dark:bg-blue-950/50 text-blue-900 dark:text-blue-200 border border-blue-200/60 dark:border-blue-900/60 font-medium"
+                            : "bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200"
+                        }`}
                         title={c.title}
                       >
-                        • {c.title}
+                        <span className="truncate">
+                          {c.isGoogleCalendarEvent ? "📅 " : "• "}
+                          {c.title}
+                        </span>
+                        <span className="text-[8px] opacity-75 shrink-0">{formatTime(c.startTime)}</span>
                       </div>
                     ))}
 
@@ -561,21 +713,29 @@ export const WeeklyCalendar: React.FC<WeeklyCalendarProps> = ({
                             startTime: b.startTime,
                             endTime: b.endTime,
                             durationMins: b.durationMins,
-                            id: b.id
+                            id: b.id,
+                            monthDate: b.monthDate,
+                            details: b.monthDate
+                              ? `Advance study session booked for ${b.monthDate}.`
+                              : "Weekly scheduled study session."
                           })
                         }
-                        className="text-[9px] p-1 rounded-md bg-amber-50 dark:bg-amber-950/50 text-amber-900 dark:text-amber-200 truncate cursor-pointer border border-amber-200/50 dark:border-amber-900/50"
+                        className="text-[9px] p-1 rounded-md bg-amber-50 dark:bg-amber-950/50 text-amber-900 dark:text-amber-200 truncate cursor-pointer border border-amber-200/50 dark:border-amber-900/50 flex items-center justify-between gap-1"
                         title={b.title}
                       >
-                        📖 {b.title}
+                        <span className="truncate">📖 {b.title}</span>
+                        <span className="text-[8px] opacity-75 shrink-0">{b.durationMins}m</span>
                       </div>
                     ))}
                   </div>
 
                   <button
                     onClick={() => {
-                      setNewDay(dayOfWeek);
-                      setIsAddingBlock(true);
+                      setAdvanceBookingDate(cellDateStr);
+                      setAdvanceTitle("");
+                      setAdvanceStart("10:00");
+                      setAdvanceEnd("11:30");
+                      setAdvanceBookingType("study");
                     }}
                     className="text-[9px] text-[var(--text-subtle)] hover:text-[#D96B43] flex items-center justify-center gap-0.5 pt-0.5 border-t border-[var(--border-subtle)]/60 font-semibold"
                   >
@@ -675,6 +835,163 @@ export const WeeklyCalendar: React.FC<WeeklyCalendarProps> = ({
                 </button>
               </div>
             </div>
+          </div>
+        </div>
+      )}
+      {/* Advance Monthly Booking Modal */}
+      {advanceBookingDate && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4 animate-in fade-in duration-150">
+          <div className="bg-[var(--bg-surface)] text-[var(--text-main)] rounded-3xl shadow-xl border border-[var(--border-subtle)] w-full max-w-md overflow-hidden">
+            <div className="px-5 py-3.5 border-b border-[var(--border-subtle)] flex items-center justify-between bg-[var(--bg-subtle)]">
+              <div className="flex items-center gap-2">
+                <CalendarDays className="w-4 h-4 text-[#D96B43]" />
+                <span className="text-xs font-bold">
+                  Book in Advance for {new Date(advanceBookingDate + "T00:00:00").toLocaleDateString("default", { month: "long", day: "numeric", year: "numeric" })}
+                </span>
+              </div>
+              <button
+                onClick={() => setAdvanceBookingDate(null)}
+                className="text-slate-400 hover:text-slate-600 p-1 rounded-lg"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <form onSubmit={handleSaveAdvanceBooking} className="p-5 space-y-4 text-xs">
+              {/* Type Switcher */}
+              <div>
+                <label className="block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1.5">
+                  Booking Type:
+                </label>
+                <div className="grid grid-cols-2 gap-2 p-1 bg-[var(--bg-subtle)] rounded-xl border border-[var(--border-subtle)]">
+                  <button
+                    type="button"
+                    onClick={() => setAdvanceBookingType("study")}
+                    className={`py-1.5 rounded-lg font-bold text-xs transition flex items-center justify-center gap-1.5 ${
+                      advanceBookingType === "study"
+                        ? "bg-[#D96B43] text-white shadow-xs"
+                        : "text-[var(--text-muted)] hover:text-[var(--text-main)]"
+                    }`}
+                  >
+                    <BookOpen className="w-3.5 h-3.5" />
+                    <span>Study Session</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setAdvanceBookingType("commitment")}
+                    className={`py-1.5 rounded-lg font-bold text-xs transition flex items-center justify-center gap-1.5 ${
+                      advanceBookingType === "commitment"
+                        ? "bg-[#D96B43] text-white shadow-xs"
+                        : "text-[var(--text-muted)] hover:text-[var(--text-main)]"
+                    }`}
+                  >
+                    <Briefcase className="w-3.5 h-3.5" />
+                    <span>Fixed Commitment</span>
+                  </button>
+                </div>
+              </div>
+
+              {/* Title */}
+              <div>
+                <label className="block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1">
+                  {advanceBookingType === "study" ? "Session Goal / Topic:" : "Event / Commitment Title:"}
+                </label>
+                <input
+                  type="text"
+                  required
+                  placeholder={
+                    advanceBookingType === "study"
+                      ? "e.g. Chapter 6 Review, Lab Report Draft"
+                      : "e.g. Dentist Appointment, Career Fair, Shift"
+                  }
+                  value={advanceTitle}
+                  onChange={(e) => setAdvanceTitle(e.target.value)}
+                  className="w-full px-3 py-2 bg-[var(--bg-subtle)] border border-[var(--border-subtle)] rounded-xl text-xs"
+                />
+              </div>
+
+              {/* Time Range */}
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1">
+                    Start Time:
+                  </label>
+                  <input
+                    type="time"
+                    required
+                    value={advanceStart}
+                    onChange={(e) => setAdvanceStart(e.target.value)}
+                    className="w-full px-3 py-2 bg-[var(--bg-subtle)] border border-[var(--border-subtle)] rounded-xl text-xs"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1">
+                    End Time:
+                  </label>
+                  <input
+                    type="time"
+                    required
+                    value={advanceEnd}
+                    onChange={(e) => setAdvanceEnd(e.target.value)}
+                    className="w-full px-3 py-2 bg-[var(--bg-subtle)] border border-[var(--border-subtle)] rounded-xl text-xs"
+                  />
+                </div>
+              </div>
+
+              {/* Course (if study) or Category (if commitment) */}
+              {advanceBookingType === "study" ? (
+                <div>
+                  <label className="block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1">
+                    Associate with Course:
+                  </label>
+                  <select
+                    value={advanceCourseId}
+                    onChange={(e) => setAdvanceCourseId(e.target.value)}
+                    className="w-full px-3 py-2 bg-[var(--bg-subtle)] border border-[var(--border-subtle)] rounded-xl text-xs"
+                  >
+                    <option value="">Independent Study (No Course)</option>
+                    {courses.map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {c.code}: {c.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              ) : (
+                <div>
+                  <label className="block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1">
+                    Commitment Category:
+                  </label>
+                  <select
+                    value={advanceCategory}
+                    onChange={(e) => setAdvanceCategory(e.target.value as any)}
+                    className="w-full px-3 py-2 bg-[var(--bg-subtle)] border border-[var(--border-subtle)] rounded-xl text-xs"
+                  >
+                    <option value="class">Class / Academic</option>
+                    <option value="job">Work / Campus Job Shift</option>
+                    <option value="obligation">Obligation / Appointment</option>
+                    <option value="general">Personal / General Event</option>
+                  </select>
+                </div>
+              )}
+
+              {/* Footer Buttons */}
+              <div className="flex items-center justify-end gap-2 pt-2 border-t border-[var(--border-subtle)]">
+                <button
+                  type="button"
+                  onClick={() => setAdvanceBookingDate(null)}
+                  className="px-3.5 py-1.5 text-[var(--text-muted)] hover:text-[var(--text-main)] font-semibold text-xs"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="px-4 py-2 bg-[#D96B43] hover:bg-[#C85A32] text-white font-bold rounded-xl text-xs shadow-xs transition"
+                >
+                  Save to Monthly Schedule
+                </button>
+              </div>
+            </form>
           </div>
         </div>
       )}

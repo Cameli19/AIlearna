@@ -57,6 +57,8 @@ import { OnboardingModal } from "@/components/OnboardingModal";
 import { FocusWorkPage } from "@/components/FocusWorkPage";
 import { ScheduleAdjustModal } from "@/components/ScheduleAdjustModal";
 import { WeeklyReflectModal } from "@/components/WeeklyReflectModal";
+import { GoogleAuthModal } from "@/components/GoogleAuthModal";
+import { GoogleUserProfile } from "@/types/domain";
 
 export default function Home() {
   // Theme & Dark mode state
@@ -64,7 +66,16 @@ export default function Home() {
   const [isDarkMode, setIsDarkMode] = useState<boolean>(false);
 
   // Google SSO state
-  const [googleUser, setGoogleUser] = useState<{ name: string; email: string } | null>(null);
+  const [googleUser, setGoogleUser] = useState<GoogleUserProfile | null>(null);
+  const [isGoogleAuthModalOpen, setIsGoogleAuthModalOpen] = useState(false);
+  const [isSyncingGoogle, setIsSyncingGoogle] = useState(false);
+  const [syncedGCalCount, setSyncedGCalCount] = useState(0);
+  const [toastMessage, setToastMessage] = useState<string | null>(null);
+
+  const showToast = (msg: string) => {
+    setToastMessage(msg);
+    setTimeout(() => setToastMessage(null), 4000);
+  };
 
   // 1. Core State
   // Check if onboarding completed; if not, initialize clean slate without pre-filled names or courses
@@ -312,32 +323,6 @@ export default function Home() {
     }
   }, [currentTheme, isDarkMode]);
 
-  // Google SSO login simulator
-  const handleGoogleSignIn = async () => {
-    try {
-      const res = await fetch("/api/google/auth", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "demo_login" })
-      });
-      const data = await res.json();
-      if (data.success && data.user) {
-        setGoogleUser(data.user);
-        setProfile((prev) => ({
-          ...prev,
-          name: prev.name && prev.name !== "Student" ? prev.name : data.user.name,
-          googleProfile: {
-            email: data.user.email,
-            name: data.user.name,
-            isConnected: true
-          }
-        }));
-      }
-    } catch (err) {
-      console.error("Google sign in failed:", err);
-    }
-  };
-
   // 3. Conversation Messages Stream
   const [messages, setMessages] = useState<CoachMessage[]>(() => {
     return [
@@ -356,6 +341,197 @@ export default function Home() {
       }
     ];
   });
+
+  // Auto-save student data per Google account whenever state changes
+  useEffect(() => {
+    if (!googleUser || !googleUser.email || typeof window === "undefined") return;
+    const userData = {
+      profile,
+      courses,
+      commitments,
+      assignments,
+      studyBlocks,
+      messages
+    };
+    try {
+      localStorage.setItem(`ailearna_userdata_${googleUser.email}`, JSON.stringify(userData));
+    } catch (err) {
+      console.error("Failed to persist user data:", err);
+    }
+  }, [googleUser, profile, courses, commitments, assignments, studyBlocks, messages]);
+
+  // Restore Google user session on mount
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const savedUserStr = localStorage.getItem("ailearna_active_google_user");
+    if (savedUserStr) {
+      try {
+        const savedUser: GoogleUserProfile = JSON.parse(savedUserStr);
+        setGoogleUser(savedUser);
+        const savedDataStr = localStorage.getItem(`ailearna_userdata_${savedUser.email}`);
+        if (savedDataStr) {
+          const savedData = JSON.parse(savedDataStr);
+          if (savedData.profile) setProfile(savedData.profile);
+          if (savedData.courses) setCourses(savedData.courses);
+          if (savedData.commitments) setCommitments(savedData.commitments);
+          if (savedData.assignments) setAssignments(savedData.assignments);
+          if (savedData.studyBlocks) setStudyBlocks(savedData.studyBlocks);
+          if (savedData.messages) setMessages(savedData.messages);
+        } else {
+          setProfile((prev) => ({ ...prev, name: savedUser.name, googleProfile: savedUser }));
+        }
+      } catch (e) {
+        console.error("Error restoring Google user session:", e);
+      }
+    }
+  }, []);
+
+  // Sync Google Calendar events into fixed commitments
+  const handleSyncGoogleCalendar = async (range?: { timeMin?: string; timeMax?: string; monthName?: string }) => {
+    setIsSyncingGoogle(true);
+    try {
+      let timeMin = range?.timeMin;
+      let timeMax = range?.timeMax;
+      if (!timeMin || !timeMax) {
+        const now = new Date();
+        timeMin = new Date(now.getFullYear(), now.getMonth(), 1).toISOString();
+        timeMax = new Date(now.getFullYear(), now.getMonth() + 1, 0, 23, 59, 59).toISOString();
+      }
+      const token = googleUser?.accessToken || "";
+      const res = await fetch(
+        `/api/google/calendar?timeMin=${encodeURIComponent(timeMin)}&timeMax=${encodeURIComponent(timeMax)}&token=${encodeURIComponent(token)}`
+      );
+      const data = await res.json();
+      if (data.items && Array.isArray(data.items)) {
+        const daysShort = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+        const newGCalCommitments: FixedCommitment[] = data.items.map((item: any) => {
+          let startTime = item.startTime;
+          let endTime = item.endTime;
+          let dayOfWeek = item.dayOfWeek;
+          let monthDate = item.monthDate;
+
+          if (item.start?.dateTime) {
+            const startDate = new Date(item.start.dateTime);
+            dayOfWeek = daysShort[startDate.getDay()];
+            const hours = String(startDate.getHours()).padStart(2, "0");
+            const mins = String(startDate.getMinutes()).padStart(2, "0");
+            startTime = `${hours}:${mins}`;
+
+            const y = startDate.getFullYear();
+            const m = String(startDate.getMonth() + 1).padStart(2, "0");
+            const d = String(startDate.getDate()).padStart(2, "0");
+            monthDate = `${y}-${m}-${d}`;
+          }
+
+          if (item.end?.dateTime) {
+            const endDate = new Date(item.end.dateTime);
+            const hours = String(endDate.getHours()).padStart(2, "0");
+            const mins = String(endDate.getMinutes()).padStart(2, "0");
+            endTime = `${hours}:${mins}`;
+          }
+
+          return {
+            id: `gcal-${item.id || Math.random().toString(36).substring(2, 9)}`,
+            title: item.summary || "Google Calendar Event",
+            dayOfWeek: (dayOfWeek as any) || "Mon",
+            monthDate: monthDate,
+            startTime: startTime || "09:00",
+            endTime: endTime || "10:00",
+            travelPaddingMinutes: 15,
+            locked: true,
+            category: (item.category as any) || "obligation",
+            isGoogleCalendarEvent: true
+          };
+        });
+
+        setCommitments((prev) => {
+          const manualOnly = prev.filter((c) => !c.isGoogleCalendarEvent);
+          return [...manualOnly, ...newGCalCommitments];
+        });
+        setSyncedGCalCount(newGCalCommitments.length);
+        showToast(
+          `Synced ${newGCalCommitments.length} Google Calendar events${range?.monthName ? ` for ${range.monthName}` : ""}.`
+        );
+
+        setMessages((prev) => [
+          ...prev,
+          {
+            id: `msg-gcal-${Date.now()}`,
+            sender: "coach",
+            text: `📅 Synchronized ${newGCalCommitments.length} Google Calendar events${range?.monthName ? ` for ${range.monthName}` : ""} into your locked schedule. Your study blocks will be placed safely around these anchors!`,
+            timestamp: "Just now",
+            reasoning: `Imported ${newGCalCommitments.length} external calendar events as immutable time anchors.`,
+            whyExplanation: "Treating external calendar commitments as locked blocks prevents schedule conflicts and academic overload."
+          }
+        ]);
+      }
+    } catch (err) {
+      console.error("Google Calendar sync failed:", err);
+      showToast("Failed to sync with Google Calendar.");
+    } finally {
+      setIsSyncingGoogle(false);
+    }
+  };
+
+  // Google SSO login success handler
+  const handleGoogleSignInSuccess = (user: GoogleUserProfile) => {
+    setGoogleUser(user);
+    if (typeof window !== "undefined") {
+      localStorage.setItem("ailearna_active_google_user", JSON.stringify(user));
+    }
+
+    // Auto-assign student name from Google SSO without requiring manual entry in onboarding
+    setProfile((prev) => ({
+      ...prev,
+      name: user.name,
+      googleProfile: user
+    }));
+
+    // Account-based persistence: restore user data if saved previously
+    if (typeof window !== "undefined") {
+      const savedDataStr = localStorage.getItem(`ailearna_userdata_${user.email}`);
+      if (savedDataStr) {
+        try {
+          const savedData = JSON.parse(savedDataStr);
+          if (savedData.profile) setProfile(savedData.profile);
+          if (savedData.courses) setCourses(savedData.courses);
+          if (savedData.commitments) setCommitments(savedData.commitments);
+          if (savedData.assignments) setAssignments(savedData.assignments);
+          if (savedData.studyBlocks) setStudyBlocks(savedData.studyBlocks);
+          if (savedData.messages) setMessages(savedData.messages);
+        } catch (e) {
+          console.error("Error restoring user data:", e);
+        }
+      }
+    }
+
+    showToast(`Welcome, ${user.name}! Signed in with Google.`);
+
+    // Automatically trigger calendar sync so events appear immediately
+    setTimeout(() => {
+      handleSyncGoogleCalendar();
+    }, 300);
+  };
+
+  // Google Sign Out handler
+  const handleGoogleSignOut = () => {
+    setGoogleUser(null);
+    setSyncedGCalCount(0);
+    if (typeof window !== "undefined") {
+      localStorage.removeItem("ailearna_active_google_user");
+    }
+    setProfile((prev) => ({
+      ...prev,
+      googleProfile: undefined
+    }));
+    setCommitments((prev) => prev.filter((c) => !c.isGoogleCalendarEvent));
+    showToast("Signed out of Google account.");
+  };
+
+  // Google SSO login simulator (legacy fallback)
+  const handleGoogleSignIn = async () => {
+    setIsGoogleAuthModalOpen(true);
+  };
 
   // Automatically trigger onboarding wizard for first-time visitors
   useEffect(() => {
@@ -851,14 +1027,23 @@ export default function Home() {
         {/* Student Context Status Pill & Google SSO Button */}
         <div className="flex items-center gap-2">
           {googleUser ? (
-            <div className="flex items-center gap-2 px-3 py-1 bg-[#F5F0E8] border border-[#EFE8DF] rounded-2xl text-xs text-[#242B35]">
-              <span className="w-2 h-2 rounded-full bg-emerald-500" />
-              <span>{googleUser.name}</span>
-            </div>
+            <button
+              onClick={() => setIsGoogleAuthModalOpen(true)}
+              className="flex items-center gap-2 px-3 py-1 bg-[#F5F0E8] border border-[#EFE8DF] rounded-2xl text-xs text-[#242B35] hover:bg-[#EFE8DF] transition cursor-pointer"
+              title="Manage Google Account & Calendar Sync"
+            >
+              <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+              <span className="font-semibold">{googleUser.name}</span>
+              {syncedGCalCount > 0 && (
+                <span className="text-[10px] bg-emerald-100 text-emerald-800 px-1.5 py-0.2 rounded-full font-medium">
+                  {syncedGCalCount} cal events
+                </span>
+              )}
+            </button>
           ) : (
             <button
-              onClick={handleGoogleSignIn}
-              className="hidden sm:flex items-center gap-1.5 px-2.5 py-1 text-xs border border-slate-200 rounded-xl hover:bg-slate-50 transition font-medium"
+              onClick={() => setIsGoogleAuthModalOpen(true)}
+              className="flex items-center gap-1.5 px-2.5 py-1 text-xs border border-slate-200 bg-white hover:bg-slate-50 text-slate-800 rounded-xl transition font-medium shadow-2xs"
               title="Sign in with Google"
             >
               <svg className="w-3.5 h-3.5" viewBox="0 0 24 24">
@@ -1094,7 +1279,10 @@ export default function Home() {
                           onAddBlockManually={(b) => setStudyBlocks((prev) => [...prev, b])}
                           onDeleteBlock={(id) => setStudyBlocks((prev) => prev.filter((b) => b.id !== id))}
                           onDeleteCommitment={(id) => setCommitments((prev) => prev.filter((c) => c.id !== id))}
+                          onAddCommitment={(c) => setCommitments((prev) => [...prev, c])}
                           onTriggerStudentLedReview={handleTriggerStudentLedReview}
+                          onSyncGoogleCalendar={handleSyncGoogleCalendar}
+                          isSyncingGoogle={isSyncingGoogle}
                         />
                       </div>
                     </div>
@@ -1156,7 +1344,10 @@ export default function Home() {
                         onAddBlockManually={(b) => setStudyBlocks((prev) => [...prev, b])}
                         onDeleteBlock={(id) => setStudyBlocks((prev) => prev.filter((b) => b.id !== id))}
                         onDeleteCommitment={(id) => setCommitments((prev) => prev.filter((c) => c.id !== id))}
+                        onAddCommitment={(c) => setCommitments((prev) => [...prev, c])}
                         onTriggerStudentLedReview={handleTriggerStudentLedReview}
+                        onSyncGoogleCalendar={handleSyncGoogleCalendar}
+                        isSyncingGoogle={isSyncingGoogle}
                       />
                     </div>
                   </div>
@@ -1207,7 +1398,10 @@ export default function Home() {
                   onAddBlockManually={(b) => setStudyBlocks((prev) => [...prev, b])}
                   onDeleteBlock={(id) => setStudyBlocks((prev) => prev.filter((b) => b.id !== id))}
                   onDeleteCommitment={(id) => setCommitments((prev) => prev.filter((c) => c.id !== id))}
+                  onAddCommitment={(c) => setCommitments((prev) => [...prev, c])}
                   onTriggerStudentLedReview={handleTriggerStudentLedReview}
+                  onSyncGoogleCalendar={handleSyncGoogleCalendar}
+                  isSyncingGoogle={isSyncingGoogle}
                 />
               </div>
             ) : (
@@ -1245,6 +1439,7 @@ export default function Home() {
         initialCommitments={commitments}
         onComplete={handleOnboardingComplete}
         onClose={() => setIsOnboardingOpen(false)}
+        onGoogleSignInSuccess={handleGoogleSignInSuccess}
       />
 
       {/* Adjust Schedule Modal with Sick Day Locked Commitment awareness */}
@@ -1610,6 +1805,26 @@ export default function Home() {
               </button>
             </div>
           </div>
+        </div>
+      )}
+
+      {/* Google Sign-In & Calendar Sync Modal */}
+      <GoogleAuthModal
+        isOpen={isGoogleAuthModalOpen}
+        currentUser={googleUser}
+        onClose={() => setIsGoogleAuthModalOpen(false)}
+        onSignInSuccess={handleGoogleSignInSuccess}
+        onSignOut={handleGoogleSignOut}
+        onSyncCalendar={handleSyncGoogleCalendar}
+        isSyncingCalendar={isSyncingGoogle}
+        syncedEventCount={syncedGCalCount}
+      />
+
+      {/* Toast Notification */}
+      {toastMessage && (
+        <div className="fixed bottom-5 right-5 z-50 bg-slate-900 text-white px-4 py-2.5 rounded-2xl shadow-xl flex items-center gap-2 text-xs border border-slate-700 animate-in fade-in slide-in-from-bottom-2 duration-200">
+          <Sparkles className="w-4 h-4 text-[#D96B43]" />
+          <span>{toastMessage}</span>
         </div>
       )}
     </div>

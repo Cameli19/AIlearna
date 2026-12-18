@@ -17,7 +17,7 @@ import {
   Zap,
   Target
 } from "lucide-react";
-import { CoachMode, Course, FixedCommitment, StudentProfile } from "@/types/domain";
+import { CoachMode, Course, FixedCommitment, StudentProfile, GoogleUserProfile } from "@/types/domain";
 
 interface OnboardingModalProps {
   isOpen: boolean;
@@ -30,7 +30,7 @@ interface OnboardingModalProps {
     commitments: FixedCommitment[];
   }) => void;
   onClose?: () => void;
-  onGoogleSignInSuccess?: (name: string, email: string) => void;
+  onGoogleSignInSuccess?: (user: GoogleUserProfile) => void;
 }
 
 export const OnboardingModal: React.FC<OnboardingModalProps> = ({
@@ -89,7 +89,10 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
         setName(data.user.name);
         setGoogleConnected(true);
         if (onGoogleSignInSuccess) {
-          onGoogleSignInSuccess(data.user.name, data.user.email);
+          onGoogleSignInSuccess({
+            ...data.user,
+            isConnected: true
+          });
         }
       }
     } catch (err) {
