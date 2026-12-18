@@ -177,13 +177,13 @@ export const TaskBreakdownPanel: React.FC<TaskBreakdownPanelProps> = ({
     setEditingPlanAssignment(assignment);
     setPlanType(type);
     if (type === "if-then") {
-      setIfObstacle(assignment.ifThenPlan?.obstacle || "If I feel stuck or procrastinate on starting...");
-      setThenAction(assignment.ifThenPlan?.plan || "Then I will set a 10-minute timer and just open the file.");
+      setIfObstacle(assignment.ifThenPlan?.obstacle || "");
+      setThenAction(assignment.ifThenPlan?.plan || "");
     } else {
-      setWoopWish(assignment.woop?.wish || `Complete ${assignment.title} with high quality`);
-      setWoopOutcome(assignment.woop?.outcome || "Feeling proud and relaxed over the weekend");
-      setWoopObstacle(assignment.woop?.obstacle || "Distraction from phone notifications and low afternoon energy");
-      setWoopPlan(assignment.woop?.plan || "Put phone in another room and start right after my afternoon coffee");
+      setWoopWish(assignment.woop?.wish || "");
+      setWoopOutcome(assignment.woop?.outcome || "");
+      setWoopObstacle(assignment.woop?.obstacle || "");
+      setWoopPlan(assignment.woop?.plan || "");
     }
   };
 
@@ -568,7 +568,7 @@ export const TaskBreakdownPanel: React.FC<TaskBreakdownPanelProps> = ({
                 )}
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-3 gap-3">
                 <div>
                   <label className="block text-[11px] font-bold text-slate-700 mb-1">Target Due Day</label>
                   <select
@@ -584,7 +584,16 @@ export const TaskBreakdownPanel: React.FC<TaskBreakdownPanelProps> = ({
                   </select>
                 </div>
                 <div>
-                  <label className="block text-[11px] font-bold text-slate-700 mb-1">Estimated Hours</label>
+                  <label className="block text-[11px] font-bold text-slate-700 mb-1">Due Date (Calendar)</label>
+                  <input
+                    type="date"
+                    defaultValue="2026-10-23"
+                    id="new-task-due-date-input"
+                    className="w-full px-2.5 py-2 border border-[#EFE8DF] rounded-xl text-xs bg-white"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-bold text-slate-700 mb-1">Est. Hours</label>
                   <input
                     type="number"
                     min={0.5}
@@ -659,7 +668,7 @@ export const TaskBreakdownPanel: React.FC<TaskBreakdownPanelProps> = ({
 
             <div className="p-6 space-y-4 text-xs">
               <p className="text-slate-600">
-                To generate customized, non-generic micro-steps for <strong>{clarifyingAssignment.title}</strong>, Allearna needs two quick details:
+                To generate customized, non-generic micro-steps for <strong>{clarifyingAssignment.title}</strong>, AIlearna needs two quick details:
               </p>
 
               <div>
@@ -668,9 +677,9 @@ export const TaskBreakdownPanel: React.FC<TaskBreakdownPanelProps> = ({
                 </label>
                 <div className="grid grid-cols-3 gap-2">
                   {[
-                    { id: "starter", label: "Starting Fresh" },
-                    { id: "familiar", label: "Moderate" },
-                    { id: "challenging", label: "Challenging" }
+                    { id: "starter", label: "Beginner" },
+                    { id: "familiar", label: "Intermediate" },
+                    { id: "challenging", label: "Expert / Advanced" }
                   ].map((level) => (
                     <button
                       key={level.id}

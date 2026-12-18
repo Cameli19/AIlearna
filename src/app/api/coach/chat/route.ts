@@ -53,7 +53,7 @@ export async function POST(req: NextRequest) {
       : "Default university courses";
 
     const recentHistory = (conversationHistory || history || []).slice(-6).map((m: any) => ({
-      sender: m.sender === "student" || m.sender === "user" ? "Student" : "Allearna",
+      sender: m.sender === "student" || m.sender === "user" ? "Student" : "AIlearna",
       text: m.text
     }));
 
@@ -68,8 +68,27 @@ export async function POST(req: NextRequest) {
       let actions: string[] = [];
       let agenticAction: any = null;
 
-      // 1. Check for agentic request to schedule a study block
+      // 0. Check for request to clear schedule
       if (
+        lower.includes("clear schedule") ||
+        lower.includes("clear my schedule") ||
+        lower.includes("wipe schedule") ||
+        lower.includes("delete all study blocks") ||
+        lower.includes("remove all study sessions") ||
+        lower.includes("reset schedule")
+      ) {
+        reasoningText = `Student requested to clear their schedule. Agentic action triggered: proposing 'clear_schedule' with strict user approval required before applying to the calendar. Preserves immutable classes and job shifts.`;
+        replyText = `I can help you clear your scheduled study blocks so you can start fresh or recover from being sick! Since this affects your week, I've prepared a confirmation card below for your review. Fixed commitments (classes, work shifts) will stay protected.`;
+        why = "Requiring human confirmation before major schedule purges preserves student agency and prevents accidental loss of progress.";
+        actions = ["Clear study blocks", "Keep schedule as is", "Reschedule instead"];
+
+        agenticAction = {
+          type: "clear_schedule",
+          data: {},
+          summary: "Clear all scheduled study blocks from calendar (requires your approval)",
+          requiresApproval: true
+        };
+      } else if (
         lower.includes("schedule") ||
         lower.includes("add study block") ||
         lower.includes("add event") ||
@@ -120,7 +139,8 @@ export async function POST(req: NextRequest) {
               durationMins: 90
             }
           },
-          summary: `Added "${blockTitle}" on ${matchedDay} (${startH}–${endH})`
+          summary: `Added "${blockTitle}" on ${matchedDay} (${startH}–${endH})`,
+          requiresApproval: true
         };
       } else if (
         lower.includes("add assignment") ||
@@ -169,11 +189,12 @@ export async function POST(req: NextRequest) {
               steps: tailoredSteps
             }
           },
-          summary: `Added "${title}" with 4 breakdown steps`
+          summary: `Added "${title}" with 4 breakdown steps`,
+          requiresApproval: true
         };
       } else if (lower.includes("hello") || lower.includes("hi") || lower.includes("hey")) {
         reasoningText = `Student greeted coach. Acknowledging student name (${studentName}), active coaching mode (${mode}), and reviewing schedule readiness (${effectiveAssignments.length} assignments, ${effectiveCommitments.length} fixed commitments).`;
-        replyText = `Hey ${studentName}! Great to see you. I'm Allearna, your time-management and executive-functioning coach. I can help you plan your week, schedule study sessions directly onto your calendar, break down large assignments, or talk through any stress. What's on your mind right now?`;
+        replyText = `Hey ${studentName}! Great to see you. I'm AIlearna, your time-management and executive-functioning coach. I can help you plan your week, schedule study sessions directly onto your calendar, break down large assignments, or talk through any stress. What's on your mind right now?`;
         why = "Warm onboarding check-ins lower cognitive resistance and set a supportive tone.";
         actions = ["Draft my weekly plan", "Schedule study session", "Add an assignment"];
       } else if (lower.includes("overwhelm") || lower.includes("stress") || lower.includes("too much") || lower.includes("tired") || lower.includes("burnout")) {
@@ -202,12 +223,22 @@ export async function POST(req: NextRequest) {
       });
     }
 
-    const systemInstruction = `You are Allearna, a warm, highly perceptive, and natural AI time-management and executive-functioning coach for university students.
+    const systemInstruction = `You are AIlearna, a warm, highly perceptive, and natural AI time-management and executive-functioning coach for university students.
 You speak like a knowledgeable, empathetic human mentor (like ChatGPT or Gemini)—warm, conversational, insightful, and practical. NEVER sound robotic, repetitive, or canned.
 
 AGENTIC CAPABILITIES (CRITICAL):
-You have direct agentic ability to modify the student's schedule and task list!
-1. When the student asks to schedule a study block, session, or put something on their calendar (e.g. "schedule a study session for Bio tomorrow 2pm", "put CS practice on Thursday at 7pm", "add study block"):
+You have direct agentic ability to propose changes to the student's schedule and task list.
+IMPORTANT: All calendar modifications or schedule clearings require student approval before taking effect!
+1. When the student asks to clear their schedule (e.g., "clear my schedule", "wipe my calendar", "remove all study blocks"):
+   Set the "agenticAction" field with:
+   {
+     "type": "clear_schedule",
+     "data": {},
+     "summary": "Clear all scheduled study blocks from calendar",
+     "requiresApproval": true
+   }
+
+2. When the student asks to schedule a study block, session, or put something on their calendar (e.g. "schedule a study session for Bio tomorrow 2pm", "put CS practice on Thursday at 7pm", "add study block"):
    Set the "agenticAction" field with:
    {
      "type": "add_study_block",
@@ -221,10 +252,11 @@ You have direct agentic ability to modify the student's schedule and task list!
          "durationMins": number of minutes (e.g. 60 or 90)
        }
      },
-     "summary": "Short confirmation, e.g. Added CS 201 Study Session on Thu 14:00-15:30"
+     "summary": "Short confirmation, e.g. Added CS 201 Study Session on Thu 14:00-15:30",
+     "requiresApproval": true
    }
 
-2. When the student asks to add a new assignment, paper, homework, or project (e.g. "add an assignment: History Paper due Friday", "new homework for Math due Tuesday"):
+3. When the student asks to add a new assignment, paper, homework, or project (e.g. "add an assignment: History Paper due Friday", "new homework for Math due Tuesday"):
    Set the "agenticAction" field with:
    {
      "type": "add_assignment",
@@ -241,7 +273,8 @@ You have direct agentic ability to modify the student's schedule and task list!
          ]
        }
      },
-     "summary": "Short confirmation, e.g. Added History Paper with 3 breakdown steps"
+     "summary": "Short confirmation, e.g. Added History Paper with 3 breakdown steps",
+     "requiresApproval": true
    }
 
 Student Profile:
@@ -294,9 +327,9 @@ YOUR OBJECTIVES:
         },
         agenticAction: {
           type: "object",
-          description: "Optional agentic action to add study block or add assignment with breakdown steps",
+          description: "Optional agentic action to add study block, clear schedule, or add assignment with breakdown steps",
           properties: {
-            type: { type: "string", enum: ["add_study_block", "add_assignment"] },
+            type: { type: "string", enum: ["add_study_block", "add_assignment", "clear_schedule"] },
             data: {
               type: "object",
               properties: {
@@ -333,9 +366,10 @@ YOUR OBJECTIVES:
                 }
               }
             },
-            summary: { type: "string" }
+            summary: { type: "string" },
+            requiresApproval: { type: "boolean" }
           },
-          required: ["type", "data", "summary"]
+          required: ["type", "summary"]
         }
       },
       required: ["reply", "reasoning", "whyExplanation"]

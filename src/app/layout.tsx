@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Allearna — AI Student Time-Management Coach",
-  description: "Scaffolded agentic AI study coach for busy students. Privacy-first, deterministic scheduling guardrails.",
+  title: "AIlearna — Collegiate AI Time-Management Coach",
+  description: "Scaffolded agentic AI study coach for busy university students. Privacy-first, deterministic scheduling guardrails.",
 };
 
 export default function RootLayout({
@@ -13,7 +13,7 @@ export default function RootLayout({
 }) {
   return (
     <html lang="en">
-      <body className="min-h-screen bg-slate-50 text-slate-900 antialiased selection:bg-indigo-500 selection:text-white">
+      <body className="min-h-screen bg-[var(--bg-app)] text-[var(--text-main)] antialiased transition-colors duration-200">
         {children}
       </body>
     </html>

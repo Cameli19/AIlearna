@@ -38,7 +38,8 @@ import {
   SyllabusCandidateItem,
   AgenticActionPayload,
   IfThenPlan,
-  WOOPGoal
+  WOOPGoal,
+  AppTheme
 } from "@/types/domain";
 import {
   generateDeterministicSchedule,
@@ -58,11 +59,18 @@ import { ScheduleAdjustModal } from "@/components/ScheduleAdjustModal";
 import { WeeklyReflectModal } from "@/components/WeeklyReflectModal";
 
 export default function Home() {
+  // Theme & Dark mode state
+  const [currentTheme, setCurrentTheme] = useState<AppTheme>("warm");
+  const [isDarkMode, setIsDarkMode] = useState<boolean>(false);
+
+  // Google SSO state
+  const [googleUser, setGoogleUser] = useState<{ name: string; email: string } | null>(null);
+
   // 1. Core State
   // Check if onboarding completed; if not, initialize clean slate without pre-filled names or courses
   const [profile, setProfile] = useState<StudentProfile>(() => {
     if (typeof window !== "undefined") {
-      const onboarded = localStorage.getItem("allearna_onboarding_completed");
+      const onboarded = localStorage.getItem("ailearna_onboarding_completed") || localStorage.getItem("allearna_onboarding_completed");
       if (onboarded) {
         return {
           name: "Alex",
@@ -75,7 +83,14 @@ export default function Home() {
           nudgeCapDaily: 1,
           consecutiveDeclines: 0,
           hasCompletedOnboarding: true,
-          activeJourneyStage: 3
+          activeJourneyStage: 3,
+          theme: "warm",
+          isDarkMode: false,
+          weeklyPlanningDay: "Sun",
+          weeklyPlanningTime: "14:00",
+          weeklyPlanningEnabled: true,
+          shiftScheduleType: "static",
+          shiftLeadTimeWeeks: 2
         };
       }
     }
@@ -91,7 +106,14 @@ export default function Home() {
       nudgeCapDaily: 1,
       consecutiveDeclines: 0,
       hasCompletedOnboarding: false,
-      activeJourneyStage: 1
+      activeJourneyStage: 1,
+      theme: "warm",
+      isDarkMode: false,
+      weeklyPlanningDay: "Sun",
+      weeklyPlanningTime: "14:00",
+      weeklyPlanningEnabled: true,
+      shiftScheduleType: "static",
+      shiftLeadTimeWeeks: 2
     };
   });
 
@@ -246,7 +268,7 @@ export default function Home() {
 
   // 2. Navigation State: Dedicated Tabs to eliminate clutter
   const [mainTab, setMainTab] = useState<"coach" | "schedule" | "tasks">("coach");
-  const [coachSidePane, setCoachSidePane] = useState<"none" | "schedule" | "tasks">("none");
+  const [coachSidePane, setCoachSidePane] = useState<"none" | "schedule" | "tasks" | "both">("none");
   const [activePage, setActivePage] = useState<"dashboard" | "focus">("dashboard");
 
   // Notifications & Reminders System
@@ -278,15 +300,53 @@ export default function Home() {
   const [newCommTravel, setNewCommTravel] = useState(15);
   const [newCommCat, setNewCommCat] = useState<"job" | "class" | "obligation">("class");
 
+  // Theme effect
+  useEffect(() => {
+    if (typeof document !== "undefined") {
+      document.documentElement.setAttribute("data-theme", currentTheme);
+      if (isDarkMode) {
+        document.documentElement.classList.add("dark");
+      } else {
+        document.documentElement.classList.remove("dark");
+      }
+    }
+  }, [currentTheme, isDarkMode]);
+
+  // Google SSO login simulator
+  const handleGoogleSignIn = async () => {
+    try {
+      const res = await fetch("/api/google/auth", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "demo_login" })
+      });
+      const data = await res.json();
+      if (data.success && data.user) {
+        setGoogleUser(data.user);
+        setProfile((prev) => ({
+          ...prev,
+          name: prev.name && prev.name !== "Student" ? prev.name : data.user.name,
+          googleProfile: {
+            email: data.user.email,
+            name: data.user.name,
+            isConnected: true
+          }
+        }));
+      }
+    } catch (err) {
+      console.error("Google sign in failed:", err);
+    }
+  };
+
   // 3. Conversation Messages Stream
   const [messages, setMessages] = useState<CoachMessage[]>(() => {
     return [
       {
         id: "msg-1",
         sender: "coach",
-        text: "Hello! I'm Allearna, your AI collegiate time-management and executive functioning coach. I'm here to help you deconstruct assignments, protect your locked commitments, and keep study sessions paced and manageable. How can I help you organize your week?",
+        text: "Hello! I'm AIlearna, your AI collegiate time-management and executive functioning coach. I'm here to help you deconstruct assignments, protect your locked commitments, and keep study sessions paced and manageable. How can I help you organize your week?",
         timestamp: "Just now",
-        reasoning: "Initialized Allearna coaching environment. Ready to scaffold student autonomy without pressure.",
+        reasoning: "Initialized AIlearna coaching environment. Ready to scaffold student autonomy without pressure.",
         whyExplanation: "Treating work shifts and classes as immutable anchors prevents creating fragile, over-ambitious study plans.",
         actions: [
           { id: "act-1", label: "Draft my weekly plan", variant: "primary" },
@@ -545,7 +605,21 @@ export default function Home() {
 
   // Human-in-the-Loop Action Approvals from Coach Chat
   const handleApproveAgenticAction = (msgId: string, action: AgenticActionPayload) => {
-    if (action.type === "add_study_block" && action.data?.studyBlock) {
+    if (action.type === "clear_schedule") {
+      // Clear only study blocks, preserve locked commitments & rest
+      setStudyBlocks((prev) => prev.filter((b) => b.isProtectedRest));
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: `msg-${Date.now()}`,
+          sender: "coach",
+          text: "I've cleared all scheduled study blocks from your calendar. Your classes, work shifts, and protected downtime remain safe. When you're ready to rebuild your week, just let me know!",
+          timestamp: "Just now",
+          reasoning: "User approved clear_schedule action. All study blocks purged while protecting fixed obligations.",
+          whyExplanation: "Student agency requires explicit approval before destructive calendar changes take effect."
+        }
+      ]);
+    } else if (action.type === "add_study_block" && action.data?.studyBlock) {
       const sb = action.data.studyBlock;
       const newBlock: StudyBlock = {
         id: `sb-agentic-${Date.now()}`,
@@ -735,6 +809,7 @@ export default function Home() {
     commitments: FixedCommitment[];
   }) => {
     if (typeof window !== "undefined") {
+      localStorage.setItem("ailearna_onboarding_completed", "true");
       localStorage.setItem("allearna_onboarding_completed", "true");
     }
     setProfile(data.profile);
@@ -767,18 +842,41 @@ export default function Home() {
             <GraduationCap className="w-5 h-5" />
           </div>
           <div>
-            <h1 className="text-sm font-bold tracking-tight text-[#242B35] flex items-center gap-2">
-              Allearna <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-[#FDF3E3] text-[#B87A14] border border-[#F2DEBF]">Collegiate Coach</span>
+            <h1 className="text-xl font-bold tracking-tight text-[#242B35] font-garamond flex items-center gap-2">
+              AIlearna <span className="text-[10px] font-sans font-semibold px-2 py-0.5 rounded-full bg-[#FDF3E3] text-[#B87A14] border border-[#F2DEBF]">Collegiate Coach</span>
             </h1>
           </div>
         </div>
 
-        {/* Student Context Status Pill */}
-        <div className="hidden md:flex items-center gap-2 px-3 py-1 bg-[#F5F0E8] border border-[#EFE8DF] rounded-2xl text-xs text-[#242B35]">
-          <Coffee className="w-3.5 h-3.5 text-[#D96B43]" />
-          <span>Student: <strong>{profile.name || "Student"}</strong></span>
-          <span className="text-[#EFE8DF]">•</span>
-          <span className="capitalize">{profile.mode === "collaborative" ? "Collaborative" : "Student-Led"}</span>
+        {/* Student Context Status Pill & Google SSO Button */}
+        <div className="flex items-center gap-2">
+          {googleUser ? (
+            <div className="flex items-center gap-2 px-3 py-1 bg-[#F5F0E8] border border-[#EFE8DF] rounded-2xl text-xs text-[#242B35]">
+              <span className="w-2 h-2 rounded-full bg-emerald-500" />
+              <span>{googleUser.name}</span>
+            </div>
+          ) : (
+            <button
+              onClick={handleGoogleSignIn}
+              className="hidden sm:flex items-center gap-1.5 px-2.5 py-1 text-xs border border-slate-200 rounded-xl hover:bg-slate-50 transition font-medium"
+              title="Sign in with Google"
+            >
+              <svg className="w-3.5 h-3.5" viewBox="0 0 24 24">
+                <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
+                <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
+                <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"/>
+                <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"/>
+              </svg>
+              <span>Google Sign-In</span>
+            </button>
+          )}
+
+          <div className="hidden md:flex items-center gap-2 px-3 py-1 bg-[#F5F0E8] border border-[#EFE8DF] rounded-2xl text-xs text-[#242B35]">
+            <Coffee className="w-3.5 h-3.5 text-[#D96B43]" />
+            <span>Student: <strong>{profile.name || "Student"}</strong></span>
+            <span className="text-[#EFE8DF]">•</span>
+            <span className="capitalize">{profile.mode === "collaborative" ? "Collaborative" : "Student-Led"}</span>
+          </div>
         </div>
 
         {/* Action Controls */}
@@ -906,7 +1004,7 @@ export default function Home() {
                 }`}
               >
                 <MessageSquare className="w-4 h-4" />
-                <span>Allearna AI Coach</span>
+                <span>AIlearna AI Coach</span>
               </button>
 
               <button
@@ -956,7 +1054,13 @@ export default function Home() {
             {mainTab === "coach" ? (
               <div className="h-full flex gap-4 overflow-hidden">
                 {/* Main AI Coach Chat (Fills space or splits when side-pane is active) */}
-                <div className={`h-full overflow-hidden transition-all duration-300 ${coachSidePane === "none" ? "w-full max-w-4xl mx-auto" : "flex-1"}`}>
+                <div className={`h-full overflow-hidden transition-all duration-300 ${
+                  coachSidePane === "none"
+                    ? "w-full max-w-4xl mx-auto"
+                    : coachSidePane === "both"
+                    ? "w-1/3 min-w-[340px]"
+                    : "flex-1"
+                }`}>
                   <CoachChat
                     messages={messages}
                     profile={profile}
@@ -973,6 +1077,63 @@ export default function Home() {
                     onDismissAgenticAction={handleDismissAgenticAction}
                   />
                 </div>
+
+                {/* 3-Way Split Layout: Side-by-Side Calendar AND Tasks */}
+                {coachSidePane === "both" && (
+                  <>
+                    <div className="w-1/3 min-w-[380px] h-full overflow-hidden flex flex-col border-l border-[#EFE8DF] pl-2">
+                      <div className="flex items-center justify-between pb-1">
+                        <span className="text-xs font-bold text-slate-700">Calendar (Week / Month)</span>
+                      </div>
+                      <div className="flex-1 overflow-hidden">
+                        <WeeklyCalendar
+                          commitments={commitments}
+                          studyBlocks={studyBlocks}
+                          courses={courses}
+                          mode={profile.mode}
+                          onAddBlockManually={(b) => setStudyBlocks((prev) => [...prev, b])}
+                          onDeleteBlock={(id) => setStudyBlocks((prev) => prev.filter((b) => b.id !== id))}
+                          onDeleteCommitment={(id) => setCommitments((prev) => prev.filter((c) => c.id !== id))}
+                          onTriggerStudentLedReview={handleTriggerStudentLedReview}
+                        />
+                      </div>
+                    </div>
+
+                    <div className="w-1/3 min-w-[360px] h-full overflow-hidden flex flex-col border-l border-[#EFE8DF] pl-2">
+                      <div className="flex items-center justify-between pb-1">
+                        <span className="text-xs font-bold text-slate-700">Tasks & Micro-Steps</span>
+                        <button
+                          onClick={() => setCoachSidePane("none")}
+                          className="p-1 hover:bg-[#EFE8DF] rounded-md text-slate-500"
+                          title="Close split view"
+                        >
+                          <X className="w-4 h-4" />
+                        </button>
+                      </div>
+                      <div className="flex-1 overflow-hidden">
+                        <TaskBreakdownPanel
+                          assignments={assignments}
+                          courses={courses}
+                          mode={profile.mode}
+                          onToggleStepDone={handleToggleStepDone}
+                          onRecordTimeCheck={handleRecordTimeCheck}
+                          onRequestBreakdown={handleRequestBreakdown}
+                          onAddNewAssignment={(as) => setAssignments((prev) => [...prev, as])}
+                          onUpdateIfThenPlan={(asId, plan) =>
+                            setAssignments((prev) =>
+                              prev.map((a) => (a.id === asId ? { ...a, ifThenPlan: plan } : a))
+                            )
+                          }
+                          onUpdateWOOPGoal={(asId, woop) =>
+                            setAssignments((prev) =>
+                              prev.map((a) => (a.id === asId ? { ...a, woop } : a))
+                            )
+                          }
+                        />
+                      </div>
+                    </div>
+                  </>
+                )}
 
                 {/* Side-by-Side Split View (Gemini Style) */}
                 {coachSidePane === "schedule" && (
@@ -1181,6 +1342,49 @@ export default function Home() {
             </div>
 
             <div className="p-6 overflow-y-auto space-y-6 text-xs text-slate-700">
+              {/* App Appearance & Color Theme */}
+              <div className="space-y-3 p-3.5 bg-slate-50 dark:bg-slate-800/60 rounded-2xl border border-slate-200 dark:border-slate-700">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <h4 className="font-semibold text-slate-900 dark:text-slate-100 text-sm">Theme & Appearance</h4>
+                    <p className="text-[11px] text-slate-500 dark:text-slate-400">Personalize AIlearna&apos;s color palette and lighting mode</p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setIsDarkMode((d) => !d)}
+                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-700 text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-600 transition shadow-sm"
+                  >
+                    {isDarkMode ? "🌙 Dark Mode" : "☀️ Light Mode"}
+                  </button>
+                </div>
+
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1">
+                  {[
+                    { id: "warm", name: "Warm Academic", desc: "Amber & Parchment", color: "bg-amber-100 border-amber-400 text-amber-900" },
+                    { id: "midnight", name: "Midnight", desc: "Deep Slate & Indigo", color: "bg-slate-900 border-indigo-500 text-indigo-300" },
+                    { id: "forest", name: "Forest Sage", desc: "Emerald & Sage", color: "bg-emerald-100 border-emerald-400 text-emerald-900" },
+                    { id: "nordic", name: "Nordic Blue", desc: "Ocean & Ice", color: "bg-sky-100 border-sky-400 text-sky-900" },
+                  ].map((theme) => (
+                    <button
+                      key={theme.id}
+                      type="button"
+                      onClick={() => setCurrentTheme(theme.id as AppTheme)}
+                      className={`p-2.5 rounded-xl border text-left transition flex flex-col justify-between ${
+                        currentTheme === theme.id
+                          ? "ring-2 ring-indigo-600 border-transparent shadow-sm bg-white dark:bg-slate-800"
+                          : "border-slate-200 dark:border-slate-700 hover:border-slate-300 bg-white/60 dark:bg-slate-800/40"
+                      }`}
+                    >
+                      <div className="flex items-center justify-between w-full mb-1">
+                        <span className="font-semibold text-[11px] text-slate-800 dark:text-slate-200">{theme.name}</span>
+                        <span className={`w-3.5 h-3.5 rounded-full border ${theme.color} inline-block`} />
+                      </div>
+                      <span className="text-[10px] text-slate-500 dark:text-slate-400">{theme.desc}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+
               {/* Student Profile Settings */}
               <div className="space-y-3">
                 <h4 className="font-semibold text-slate-900 text-sm">Student Profile</h4>

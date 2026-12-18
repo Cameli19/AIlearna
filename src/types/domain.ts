@@ -4,6 +4,16 @@ export type DayOfWeek = "Mon" | "Tue" | "Wed" | "Thu" | "Fri" | "Sat" | "Sun";
 
 export const DAYS_OF_WEEK: DayOfWeek[] = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
+export type AppTheme = "warm" | "midnight" | "forest" | "nordic";
+
+export interface GoogleUserProfile {
+  email: string;
+  name: string;
+  picture?: string;
+  accessToken?: string;
+  isConnected: boolean;
+}
+
 export interface StudentProfile {
   name: string;
   mode: CoachMode;
@@ -16,6 +26,18 @@ export interface StudentProfile {
   consecutiveDeclines: number; // reduces frequency when high (A8)
   hasCompletedOnboarding: boolean;
   activeJourneyStage: 1 | 2 | 3 | 4 | 5 | 6; // 1. Onboard -> 2. Break -> 3. Plan -> 4. Do -> 5. Adjust -> 6. Reflect
+  // Theme and preferences
+  theme?: AppTheme;
+  isDarkMode?: boolean;
+  // Weekly planning session reminder schedule
+  weeklyPlanningDay?: DayOfWeek;
+  weeklyPlanningTime?: string; // "HH:MM" e.g. "14:00"
+  weeklyPlanningEnabled?: boolean;
+  // Variable work shift preferences (for shifting/irregular schedules)
+  shiftScheduleType?: "static" | "weekly_variable" | "biweekly_rotation" | "monthly_roster";
+  shiftLeadTimeWeeks?: number; // e.g. 2 or 4 weeks notice
+  // Optional Google SSO profile
+  googleProfile?: GoogleUserProfile;
 }
 
 export interface Course {
@@ -50,6 +72,9 @@ export interface FixedCommitment {
   travelPaddingMinutes: number; // default 15 (O8)
   locked: boolean; // default true, can be unlocked/cleared upon student review
   category: "class" | "job" | "obligation" | "general";
+  isGoogleCalendarEvent?: boolean;
+  googleEventId?: string;
+  monthDate?: string; // YYYY-MM-DD for monthly calendar support
 }
 
 export interface AssignmentStep {
@@ -91,6 +116,8 @@ export interface StudyBlock {
   isProtectedRest?: boolean; // (P9)
   isTrialGuess?: boolean; // (P6)
   isStudentAuthored?: boolean; // (Student-led mode R5)
+  monthDate?: string; // YYYY-MM-DD for monthly scheduling
+  isGoogleSynced?: boolean;
 }
 
 export interface PlanDiffItem {
@@ -125,7 +152,7 @@ export interface SyllabusCandidateItem {
 }
 
 export interface AgenticActionPayload {
-  type: "add_study_block" | "add_assignment";
+  type: "add_study_block" | "add_assignment" | "clear_schedule" | "reschedule_day";
   data: {
     studyBlock?: {
       title: string;
@@ -134,6 +161,7 @@ export interface AgenticActionPayload {
       endTime: string;
       courseId?: string;
       durationMins?: number;
+      monthDate?: string;
     };
     assignment?: {
       title: string;
@@ -144,9 +172,14 @@ export interface AgenticActionPayload {
       steps: { title: string; estimatedMins: number }[];
       ifThenPlan?: IfThenPlan;
     };
+    clearTarget?: {
+      scope: "all" | "study_blocks_only" | "day";
+      day?: DayOfWeek;
+      date?: string;
+    };
   };
   summary: string;
-  requiresApproval?: boolean; // Human-in-the-loop explicit consent
+  requiresApproval: true; // Human-in-the-loop explicit consent, NO EXCEPTIONS
   approved?: boolean;
 }
 
@@ -158,7 +191,7 @@ export interface CoachMessage {
   stage?: number;
   reasoning?: string; // AI coach visible reasoning process
   whyExplanation?: string; // (X2)
-  agenticAction?: AgenticActionPayload; // Agentic creation of blocks/assignments
+  agenticAction?: AgenticActionPayload; // Agentic creation or modification with approval
   isActionApplied?: boolean;
   actions?: {
     id: string;

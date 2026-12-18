@@ -3,12 +3,81 @@
 @tailwind utilities;
 
 :root {
-  --background: #FAF7F2;
-  --foreground: #242B35;
+  --font-serif: "EB Garamond", Garamond, "Apple Garamond", "Baskerville", Georgia, serif;
+  
+  /* Default Warm Academic Theme (Light) */
+  --bg-app: #FAF7F2;
+  --bg-surface: #FFFFFF;
+  --bg-subtle: #F5F0E8;
+  --border-subtle: #EFE8DF;
+  --text-main: #242B35;
+  --text-muted: #4B5563;
+  --text-subtle: #6B7280;
+  --primary: #D96B43;
+  --primary-hover: #C85A32;
+  --primary-subtle: #FBECE6;
+  --accent: #4A8282;
+  --accent-subtle: #E6F0F0;
+  --shadow-color: rgba(36, 43, 53, 0.05);
+}
+
+/* Midnight Study Theme (Dark Mode) */
+.dark, [data-theme="midnight"] {
+  --bg-app: #0F172A;
+  --bg-surface: #1E293B;
+  --bg-subtle: #334155;
+  --border-subtle: #334155;
+  --text-main: #F8FAFC;
+  --text-muted: #CBD5E1;
+  --text-subtle: #94A3B8;
+  --primary: #F97316;
+  --primary-hover: #EA580C;
+  --primary-subtle: #431407;
+  --accent: #14B8A6;
+  --accent-subtle: #134E4A;
+  --shadow-color: rgba(0, 0, 0, 0.3);
+}
+
+/* Forest Sage Theme */
+[data-theme="forest"] {
+  --bg-app: #F4F7F4;
+  --bg-surface: #FFFFFF;
+  --bg-subtle: #E8EFE8;
+  --border-subtle: #D8E4D8;
+  --text-main: #1C3322;
+  --text-muted: #3F5E48;
+  --text-subtle: #5A7B64;
+  --primary: #2D6A4F;
+  --primary-hover: #1B4332;
+  --primary-subtle: #D8F3DC;
+  --accent: #D4A373;
+  --accent-subtle: #FAEDCD;
+  --shadow-color: rgba(28, 51, 34, 0.05);
+}
+
+/* Nordic Blue Theme */
+[data-theme="nordic"] {
+  --bg-app: #F0F4F8;
+  --bg-surface: #FFFFFF;
+  --bg-subtle: #E1E8F0;
+  --border-subtle: #D0DBE5;
+  --text-main: #1E293B;
+  --text-muted: #475569;
+  --text-subtle: #64748B;
+  --primary: #2563EB;
+  --primary-hover: #1D4ED8;
+  --primary-subtle: #DBEAFE;
+  --accent: #0D9488;
+  --accent-subtle: #CCFBF1;
+  --shadow-color: rgba(30, 41, 59, 0.05);
 }
 
 body {
-  color: var(--foreground);
-  background: var(--background);
+  color: var(--text-main);
+  background: var(--bg-app);
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+}
+
+.font-garamond {
+  font-family: var(--font-serif);
 }

@@ -30,6 +30,7 @@ interface OnboardingModalProps {
     commitments: FixedCommitment[];
   }) => void;
   onClose?: () => void;
+  onGoogleSignInSuccess?: (name: string, email: string) => void;
 }
 
 export const OnboardingModal: React.FC<OnboardingModalProps> = ({
@@ -38,11 +39,12 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
   initialCourses,
   initialCommitments,
   onComplete,
-  onClose
+  onClose,
+  onGoogleSignInSuccess
 }) => {
   const [step, setStep] = useState<number>(1);
 
-  // Form State - start clean
+  // Form State - start clean or with Google SSO profile name
   const [name, setName] = useState(initialProfile.name === "Student" ? "" : initialProfile.name);
   const [mode, setMode] = useState<CoachMode>(initialProfile.mode || "collaborative");
   const [preferredTime, setPreferredTime] = useState<"morning" | "afternoon" | "evening" | "flexible">(
@@ -50,6 +52,14 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
   );
   const [sessionCap, setSessionCap] = useState<number>(initialProfile.sessionCapMins || 90);
   const [travelPadding, setTravelPadding] = useState<number>(initialProfile.travelPaddingMins || 15);
+
+  // Variable work schedule setup
+  const [shiftScheduleType, setShiftScheduleType] = useState<"static" | "weekly_variable" | "biweekly_rotation" | "monthly_roster">(
+    initialProfile.shiftScheduleType || "static"
+  );
+  const [shiftLeadTimeWeeks, setShiftLeadTimeWeeks] = useState<number>(initialProfile.shiftLeadTimeWeeks || 1);
+  const [isSigningInWithGoogle, setIsSigningInWithGoogle] = useState(false);
+  const [googleConnected, setGoogleConnected] = useState(Boolean(initialProfile.googleProfile?.email));
 
   // Courses list - starts empty for new students
   const [courses, setCourses] = useState<Course[]>(initialCourses || []);
@@ -65,6 +75,29 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
   const [newCommCat, setNewCommCat] = useState<"job" | "class" | "obligation" | "general">("class");
 
   if (!isOpen) return null;
+
+  const handleGoogleSSO = async () => {
+    setIsSigningInWithGoogle(true);
+    try {
+      const res = await fetch("/api/google/auth", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "demo_login" })
+      });
+      const data = await res.json();
+      if (data.success && data.user) {
+        setName(data.user.name);
+        setGoogleConnected(true);
+        if (onGoogleSignInSuccess) {
+          onGoogleSignInSuccess(data.user.name, data.user.email);
+        }
+      }
+    } catch (err) {
+      console.error("Google sign in failed:", err);
+    } finally {
+      setIsSigningInWithGoogle(false);
+    }
+  };
 
   const handleAddCourse = () => {
     if (!newCourseName.trim()) return;
@@ -119,6 +152,8 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
       preferredStudyTime: preferredTime,
       sessionCapMins: sessionCap,
       travelPaddingMins: travelPadding,
+      shiftScheduleType,
+      shiftLeadTimeWeeks,
       hasCompletedOnboarding: true,
       activeJourneyStage: 2
     };
@@ -140,7 +175,7 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
               <Sparkles className="w-5 h-5" />
             </div>
             <div>
-              <h2 className="text-base font-bold text-[#242B35]">Welcome to Allearna</h2>
+              <h2 className="text-base font-bold text-[#242B35]">Welcome to AIlearna</h2>
               <p className="text-xs text-[#6B7280]">
                 {step === 1 && "Getting Started • Profile & Coaching Mode"}
                 {step === 2 && "Getting Started • Your Semester Courses"}
@@ -177,12 +212,46 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
               <div className="space-y-1">
                 <h3 className="text-sm font-bold text-slate-900">Let&apos;s personalize your coaching experience</h3>
                 <p className="text-xs text-slate-500">
-                  Allearna adapts to your specific executive-functioning style. Tell us your name and how you&apos;d like to collaborate.
+                  AIlearna adapts to your specific executive-functioning style. Connect with Google or enter your name.
                 </p>
               </div>
 
+              {/* Google SSO Quick Sign-in */}
+              <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 flex flex-col sm:flex-row items-center justify-between gap-3">
+                <div className="flex items-center gap-2.5">
+                  <div className="w-8 h-8 rounded-full bg-white border border-slate-200 flex items-center justify-center shadow-xs">
+                    <svg className="w-4 h-4" viewBox="0 0 24 24">
+                      <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
+                      <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
+                      <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"/>
+                      <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"/>
+                    </svg>
+                  </div>
+                  <div>
+                    <div className="font-semibold text-slate-900 text-xs">
+                      {googleConnected ? "Signed in with Google" : "Sign in with Google"}
+                    </div>
+                    <div className="text-[11px] text-slate-500">
+                      {googleConnected ? "Your name was auto-imported" : "Sync calendar & auto-fill your name"}
+                    </div>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={handleGoogleSSO}
+                  disabled={isSigningInWithGoogle || googleConnected}
+                  className={`px-3 py-1.5 rounded-xl font-medium text-xs border transition ${
+                    googleConnected
+                      ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                      : "bg-white hover:bg-slate-50 text-slate-700 border-slate-300 shadow-xs"
+                  }`}
+                >
+                  {isSigningInWithGoogle ? "Connecting..." : googleConnected ? "✓ Connected" : "Sign in with Google"}
+                </button>
+              </div>
+
               <div>
-                <label className="block text-xs font-semibold text-slate-800 mb-1.5">What should Allearna call you?</label>
+                <label className="block text-xs font-semibold text-slate-800 mb-1.5">What should AIlearna call you?</label>
                 <input
                   type="text"
                   placeholder="Enter your first name (e.g. Maya, Jordan, Alex)"
@@ -217,7 +286,7 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
                         )}
                       </div>
                       <p className="text-[11px] text-slate-600 leading-relaxed">
-                        <strong>Coach drafts, you approve.</strong> Allearna breaks down your assignments and generates weekly study schedule drafts for your review.
+                        <strong>Coach drafts, you approve.</strong> AIlearna breaks down your assignments and generates weekly study schedule drafts for your review.
                       </p>
                     </div>
                     <span className="mt-3 text-[10px] font-semibold text-indigo-700 bg-indigo-100/70 px-2.5 py-1 rounded-lg w-fit">
@@ -245,7 +314,7 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
                         )}
                       </div>
                       <p className="text-[11px] text-slate-600 leading-relaxed">
-                        <strong>You draft, coach audits.</strong> You author your own time blocks on the calendar. Allearna audits your plan for marathon study blocks (&gt;90m) and missing travel padding.
+                        <strong>You draft, coach audits.</strong> You author your own time blocks on the calendar. AIlearna audits your plan for marathon study blocks (&gt;90m) and missing travel padding.
                       </p>
                     </div>
                     <span className="mt-3 text-[10px] font-semibold text-emerald-800 bg-emerald-100/80 px-2.5 py-1 rounded-lg w-fit">
@@ -332,8 +401,61 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
               <div className="space-y-1">
                 <h3 className="text-sm font-bold text-slate-900">Your fixed life commitments & work shifts</h3>
                 <p className="text-xs text-slate-500">
-                  Fixed commitments (job shifts, lectures, sports, caregiving) are locked on your calendar. Allearna will never schedule over them or allow cramming to erase them.
+                  Fixed commitments (job shifts, lectures, sports, caregiving) are locked on your calendar. AIlearna will never schedule over them or allow cramming to erase them.
                 </p>
+              </div>
+
+              {/* Variable Work Schedule Selection */}
+              <div className="p-3.5 bg-amber-50/60 border border-amber-200 rounded-2xl space-y-2">
+                <span className="font-semibold text-amber-900 text-xs flex items-center gap-1.5">
+                  <Briefcase className="w-3.5 h-3.5 text-amber-700" />
+                  Work Schedule Pattern (for working students)
+                </span>
+                <p className="text-[11px] text-amber-800">
+                  If your shift hours change each week, AIlearna will prompt you to refresh your shifts before generating study blocks.
+                </p>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
+                  <label className="flex items-center gap-2 p-2 bg-white rounded-xl border border-amber-100 cursor-pointer text-xs">
+                    <input
+                      type="radio"
+                      name="shiftType"
+                      checked={shiftScheduleType === "static"}
+                      onChange={() => setShiftScheduleType("static")}
+                      className="text-amber-600 focus:ring-amber-500"
+                    />
+                    <span>Static / Set hours</span>
+                  </label>
+                  <label className="flex items-center gap-2 p-2 bg-white rounded-xl border border-amber-100 cursor-pointer text-xs">
+                    <input
+                      type="radio"
+                      name="shiftType"
+                      checked={shiftScheduleType === "weekly_variable"}
+                      onChange={() => setShiftScheduleType("weekly_variable")}
+                      className="text-amber-600 focus:ring-amber-500"
+                    />
+                    <span>Weekly variable shifts</span>
+                  </label>
+                  <label className="flex items-center gap-2 p-2 bg-white rounded-xl border border-amber-100 cursor-pointer text-xs">
+                    <input
+                      type="radio"
+                      name="shiftType"
+                      checked={shiftScheduleType === "biweekly_rotation"}
+                      onChange={() => setShiftScheduleType("biweekly_rotation")}
+                      className="text-amber-600 focus:ring-amber-500"
+                    />
+                    <span>Bi-weekly alternating roster</span>
+                  </label>
+                  <label className="flex items-center gap-2 p-2 bg-white rounded-xl border border-amber-100 cursor-pointer text-xs">
+                    <input
+                      type="radio"
+                      name="shiftType"
+                      checked={shiftScheduleType === "monthly_roster"}
+                      onChange={() => setShiftScheduleType("monthly_roster")}
+                      className="text-amber-600 focus:ring-amber-500"
+                    />
+                    <span>Monthly shift releases</span>
+                  </label>
+                </div>
               </div>
 
               {/* Commitments list */}
@@ -451,7 +573,7 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
                     <option value="flexible">Flexible (Any available gap)</option>
                   </select>
                   <p className="text-[10px] text-slate-500">
-                    Allearna will prioritize scheduling study blocks during your peak energy hours.
+                    AIlearna will prioritize scheduling study blocks during your peak energy hours.
                   </p>
                 </div>
 
