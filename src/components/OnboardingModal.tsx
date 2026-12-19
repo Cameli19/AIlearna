@@ -83,10 +83,13 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
       onRequestGoogleSignIn();
       return;
     }
-    const clientId =
-      process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID ||
-      "1028345719324-dsvbuildathon2026.apps.googleusercontent.com";
-    if (clientId) {
+    const clientId = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID;
+    if (
+      clientId &&
+      !clientId.includes("dsvbuildathon2026") &&
+      !clientId.includes("example") &&
+      clientId.endsWith(".apps.googleusercontent.com")
+    ) {
       const redirectUri = window.location.origin;
       const scope = encodeURIComponent(
         "https://www.googleapis.com/auth/userinfo.profile https://www.googleapis.com/auth/userinfo.email https://www.googleapis.com/auth/calendar.readonly"
@@ -94,6 +97,8 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
       window.location.href = `https://accounts.google.com/o/oauth2/v2/auth?client_id=${encodeURIComponent(
         clientId
       )}&redirect_uri=${encodeURIComponent(redirectUri)}&response_type=token&scope=${scope}&prompt=select_account`;
+    } else {
+      window.location.href = "/auth/google";
     }
   };
 

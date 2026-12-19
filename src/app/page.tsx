@@ -423,18 +423,24 @@ export default function Home() {
 
   // Google SSO login automatic redirect
   const handleGoogleSignIn = () => {
-    const clientId =
-      process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID ||
-      "1028345719324-dsvbuildathon2026.apps.googleusercontent.com";
-
-    const redirectUri = window.location.origin;
-    const scope = encodeURIComponent(
-      "openid https://www.googleapis.com/auth/userinfo.profile https://www.googleapis.com/auth/userinfo.email https://www.googleapis.com/auth/calendar.readonly"
-    );
-    const authUrl = `https://accounts.google.com/o/oauth2/v2/auth?client_id=${encodeURIComponent(
-      clientId.trim()
-    )}&redirect_uri=${encodeURIComponent(redirectUri)}&response_type=token&scope=${scope}&prompt=select_account`;
-    window.location.href = authUrl;
+    const clientId = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID;
+    if (
+      clientId &&
+      !clientId.includes("dsvbuildathon2026") &&
+      !clientId.includes("example") &&
+      clientId.endsWith(".apps.googleusercontent.com")
+    ) {
+      const redirectUri = window.location.origin;
+      const scope = encodeURIComponent(
+        "openid https://www.googleapis.com/auth/userinfo.profile https://www.googleapis.com/auth/userinfo.email https://www.googleapis.com/auth/calendar.readonly"
+      );
+      const authUrl = `https://accounts.google.com/o/oauth2/v2/auth?client_id=${encodeURIComponent(
+        clientId.trim()
+      )}&redirect_uri=${encodeURIComponent(redirectUri)}&response_type=token&scope=${scope}&prompt=select_account`;
+      window.location.href = authUrl;
+    } else {
+      window.location.href = "/auth/google";
+    }
   };
 
   // Automatically trigger onboarding wizard for first-time visitors
