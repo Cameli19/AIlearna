@@ -42,8 +42,21 @@ export const GoogleAuthModal: React.FC<GoogleAuthModalProps> = ({
     if (typeof window === "undefined") return;
     const envId = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID || "";
     const storedId = localStorage.getItem("ailearna_google_client_id") || "";
-    const current = storedId || envId;
-    setActiveClientId(current);
+    let current = storedId || envId;
+
+    if (current && current.endsWith(".apps.googleusercontent.com")) {
+      setActiveClientId(current);
+    } else {
+      // Fetch from backend configuration endpoint in case runtime env has it
+      fetch("/api/google/config")
+        .then((r) => r.json())
+        .then((data) => {
+          if (data.clientId) {
+            setActiveClientId(data.clientId);
+          }
+        })
+        .catch((err) => console.warn("Could not fetch server google client ID:", err));
+    }
   }, [isOpen]);
 
   if (!isOpen) return null;
