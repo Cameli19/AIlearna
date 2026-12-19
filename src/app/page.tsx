@@ -1041,7 +1041,10 @@ export default function Home() {
 
       {/* Real-time Study Session Pop-up Reminder Banner */}
       {activeNotification && (
-        <div className="bg-[#FDF3E3] border-b border-[#F2DEBF] px-5 py-2.5 flex items-center justify-between text-xs text-[#785340] animate-in slide-in-from-top duration-300 z-20">
+        <aside
+          aria-label="Study Session Notification"
+          className="bg-[#FDF3E3] border-b border-[#F2DEBF] px-5 py-2.5 flex items-center justify-between text-xs text-[#785340] animate-in slide-in-from-top duration-300 z-20"
+        >
           <div className="flex items-center gap-2.5">
             <div className="w-7 h-7 rounded-xl bg-[#E0A238]/20 flex items-center justify-center text-[#8A5805]">
               <Bell className="w-4 h-4 animate-bounce" />
@@ -1068,12 +1071,12 @@ export default function Home() {
               Start Focus Session Now
             </button>
           </div>
-        </div>
+        </aside>
       )}
 
       {/* Main Content Area: Focus Page vs Dashboard */}
       {activePage === "focus" ? (
-        <div className="flex-1 overflow-hidden">
+        <main className="flex-1 overflow-hidden">
           <FocusWorkPage
             assignments={assignments}
             studyBlocks={studyBlocks}
@@ -1095,11 +1098,14 @@ export default function Home() {
               ]);
             }}
           />
-        </div>
+        </main>
       ) : (
         <div className="flex-1 flex flex-col overflow-hidden">
           {/* Tab Navigation Ribbon */}
-          <div className="px-5 pt-3 pb-2 bg-[#FAF7F2] border-b border-[#EFE8DF] flex items-center justify-between shrink-0">
+          <nav
+            aria-label="Main Navigation"
+            className="px-5 pt-3 pb-2 bg-[#FAF7F2] border-b border-[#EFE8DF] flex items-center justify-between shrink-0"
+          >
             <div className="flex items-center gap-2 bg-[#EFE8DF]/60 p-1 rounded-2xl border border-[#EFE8DF] text-xs">
               <button
                 onClick={() => setMainTab("coach")}
@@ -1153,7 +1159,7 @@ export default function Home() {
               <Bell className="w-3 h-3 text-slate-500" />
               <span>Test Study Alert</span>
             </button>
-          </div>
+          </nav>
 
           {/* Tab Views */}
           <main className="flex-1 p-4 overflow-hidden">
@@ -1187,7 +1193,7 @@ export default function Home() {
                 {/* 3-Way Split Layout: Side-by-Side Calendar AND Tasks */}
                 {coachSidePane === "both" && (
                   <>
-                    <div className="w-1/3 min-w-[380px] h-full overflow-hidden flex flex-col border-l border-[#EFE8DF] pl-2">
+                    <aside aria-label="Calendar Side View" className="w-1/3 min-w-[380px] h-full overflow-hidden flex flex-col border-l border-[#EFE8DF] pl-2">
                       <div className="flex items-center justify-between pb-1">
                         <span className="text-xs font-bold text-slate-700">Calendar (Week / Month)</span>
                       </div>
@@ -1206,9 +1212,9 @@ export default function Home() {
                           isSyncingGoogle={isSyncingGoogle}
                         />
                       </div>
-                    </div>
+                    </aside>
 
-                    <div className="w-1/3 min-w-[360px] h-full overflow-hidden flex flex-col border-l border-[#EFE8DF] pl-2">
+                    <aside aria-label="Tasks Side View" className="w-1/3 min-w-[360px] h-full overflow-hidden flex flex-col border-l border-[#EFE8DF] pl-2">
                       <div className="flex items-center justify-between pb-1">
                         <span className="text-xs font-bold text-slate-700">Tasks & Micro-Steps</span>
                         <button
@@ -1240,13 +1246,13 @@ export default function Home() {
                           }
                         />
                       </div>
-                    </div>
+                    </aside>
                   </>
                 )}
 
                 {/* Side-by-Side Split View (Gemini Style) */}
                 {coachSidePane === "schedule" && (
-                  <div className="w-[520px] h-full overflow-hidden flex flex-col animate-in slide-in-from-right duration-200">
+                  <aside aria-label="Calendar Side View" className="w-[520px] h-full overflow-hidden flex flex-col animate-in slide-in-from-right duration-200">
                     <div className="flex items-center justify-between pb-2">
                       <span className="text-xs font-bold text-slate-700">Side View: Weekly Calendar</span>
                       <button
@@ -1271,11 +1277,11 @@ export default function Home() {
                         isSyncingGoogle={isSyncingGoogle}
                       />
                     </div>
-                  </div>
+                  </aside>
                 )}
 
                 {coachSidePane === "tasks" && (
-                  <div className="w-[500px] h-full overflow-hidden flex flex-col animate-in slide-in-from-right duration-200">
+                  <aside aria-label="Tasks Side View" className="w-[500px] h-full overflow-hidden flex flex-col animate-in slide-in-from-right duration-200">
                     <div className="flex items-center justify-between pb-2">
                       <span className="text-xs font-bold text-slate-700">Side View: Tasks & Steps</span>
                       <button
@@ -1306,7 +1312,7 @@ export default function Home() {
                         }
                       />
                     </div>
-                  </div>
+                  </aside>
                 )}
               </div>
             ) : mainTab === "schedule" ? (
@@ -1441,11 +1447,16 @@ export default function Home() {
 
       {/* Profile & Schedule Customization Modal */}
       {isProfileModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="edit-profile-title"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4"
+        >
           <div className="relative w-full max-w-2xl bg-white rounded-3xl shadow-2xl border border-slate-200 overflow-hidden flex flex-col max-h-[90vh]">
             <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50">
               <div>
-                <h3 className="font-semibold text-lg text-slate-900">Edit Profile & Life Commitments</h3>
+                <h3 id="edit-profile-title" className="font-semibold text-lg text-slate-900">Edit Profile & Life Commitments</h3>
                 <p className="text-xs text-slate-500">
                   Update your student name, coaching mode, enrolled courses, and work shifts.
                 </p>
@@ -1744,7 +1755,11 @@ export default function Home() {
 
       {/* Toast Notification */}
       {toastMessage && (
-        <div className="fixed bottom-5 right-5 z-50 bg-slate-900 text-white px-4 py-2.5 rounded-2xl shadow-xl flex items-center gap-2 text-xs border border-slate-700 animate-in fade-in slide-in-from-bottom-2 duration-200">
+        <div
+          role="status"
+          aria-live="polite"
+          className="fixed bottom-5 right-5 z-50 bg-slate-900 text-white px-4 py-2.5 rounded-2xl shadow-xl flex items-center gap-2 text-xs border border-slate-700 animate-in fade-in slide-in-from-bottom-2 duration-200"
+        >
           <Sparkles className="w-4 h-4 text-[#D96B43]" />
           <span>{toastMessage}</span>
         </div>
