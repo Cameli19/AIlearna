@@ -61,11 +61,46 @@ export const GoogleAuthModal: React.FC<GoogleAuthModalProps> = ({
 
   if (!isOpen) return null;
 
-  const handleTriggerRealGoogleSignIn = () => {
+  const getOrFetchClientId = async (): Promise<string> => {
+    let current = activeClientId.trim();
+    if (current && current.endsWith(".apps.googleusercontent.com")) {
+      return current;
+    }
+
+    const envId = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID || "";
+    if (envId && envId.endsWith(".apps.googleusercontent.com")) {
+      setActiveClientId(envId);
+      return envId;
+    }
+
+    if (typeof window !== "undefined") {
+      const storedId = localStorage.getItem("ailearna_google_client_id") || "";
+      if (storedId && storedId.endsWith(".apps.googleusercontent.com")) {
+        setActiveClientId(storedId);
+        return storedId;
+      }
+    }
+
+    // Await server configuration endpoint directly
+    try {
+      const res = await fetch("/api/google/config", { cache: "no-store" });
+      const data = await res.json();
+      if (data?.clientId && data.clientId.endsWith(".apps.googleusercontent.com")) {
+        setActiveClientId(data.clientId);
+        return data.clientId;
+      }
+    } catch (err) {
+      console.warn("Failed to retrieve client ID from /api/google/config:", err);
+    }
+
+    return "";
+  };
+
+  const handleTriggerRealGoogleSignIn = async () => {
     setAuthError(null);
     setIsAuthorizing(true);
 
-    const targetClientId = activeClientId.trim();
+    const targetClientId = await getOrFetchClientId();
 
     if (!targetClientId || !targetClientId.endsWith(".apps.googleusercontent.com")) {
       setIsAuthorizing(false);
