@@ -3,7 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 export async function GET(req: NextRequest) {
   const { searchParams } = new URL(req.url);
   const now = new Date();
-  
+
   // Parse requested date range or default to current month
   const timeMinParam = searchParams.get("timeMin");
   const timeMaxParam = searchParams.get("timeMax");
@@ -14,10 +14,14 @@ export async function GET(req: NextRequest) {
   const timeMin = startDate.toISOString();
   const timeMax = endDate.toISOString();
 
-  const token = req.headers.get("authorization")?.replace("Bearer ", "");
+  const authHeader = req.headers.get("authorization");
+  const token =
+    authHeader?.replace(/^Bearer\s+/i, "") ||
+    searchParams.get("token") ||
+    searchParams.get("accessToken");
 
-  // If a live real Google OAuth access token is provided, query Google Calendar API v3
-  if (token && token !== "mock-gcal-token" && !token.startsWith("mock-") && !token.startsWith("demo-")) {
+  // If a live Google OAuth access token is provided, query Google Calendar API v3
+  if (token && token.trim() !== "") {
     try {
       const res = await fetch(
         `https://www.googleapis.com/calendar/v3/calendars/primary/events?timeMin=${encodeURIComponent(
@@ -25,213 +29,129 @@ export async function GET(req: NextRequest) {
         )}&timeMax=${encodeURIComponent(timeMax)}&singleEvents=true&orderBy=startTime`,
         {
           headers: {
-            Authorization: `Bearer ${token}`
+            Authorization: `Bearer ${token.trim()}`
           }
         }
       );
 
       if (res.ok) {
         const data = await res.json();
-        return NextResponse.json({
-          items: data.items || [],
-          source: "google_calendar_live",
-          message: "Fetched live events from Google Calendar API"
+        const daysShort = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+
+        const items = (data.items || []).map((item: any) => {
+          let startTime = "09:00";
+          let endTime = "10:00";
+          let dayOfWeek = "Mon";
+          let monthDate = "";
+
+          if (item.start?.dateTime) {
+            const startD = new Date(item.start.dateTime);
+            dayOfWeek = daysShort[startD.getDay()];
+            const hours = String(startD.getHours()).padStart(2, "0");
+            const mins = String(startD.getMinutes()).padStart(2, "0");
+            startTime = `${hours}:${mins}`;
+            monthDate = `${startD.getFullYear()}-${String(startD.getMonth() + 1).padStart(2, "0")}-${String(startD.getDate()).padStart(2, "0")}`;
+          } else if (item.start?.date) {
+            // All-day event (date format: YYYY-MM-DD)
+            monthDate = item.start.date;
+            const parts = item.start.date.split("-").map(Number);
+            if (parts.length === 3) {
+              const startD = new Date(parts[0], parts[1] - 1, parts[2]);
+              dayOfWeek = daysShort[startD.getDay()];
+            }
+            startTime = "09:00";
+          }
+
+          if (item.end?.dateTime) {
+            const endD = new Date(item.end.dateTime);
+            const hours = String(endD.getHours()).padStart(2, "0");
+            const mins = String(endD.getMinutes()).padStart(2, "0");
+            endTime = `${hours}:${mins}`;
+          } else if (item.end?.date) {
+            endTime = "17:00";
+          }
+
+          // Category classification
+          const summaryLower = (item.summary || "").toLowerCase();
+          let category: "class" | "job" | "obligation" | "general" = "general";
+          if (
+            summaryLower.includes("lecture") ||
+            summaryLower.includes("class") ||
+            summaryLower.includes("lab") ||
+            summaryLower.includes("seminar") ||
+            summaryLower.includes("discussion") ||
+            summaryLower.includes("quiz") ||
+            summaryLower.includes("exam") ||
+            summaryLower.includes("midterm")
+          ) {
+            category = "class";
+          } else if (
+            summaryLower.includes("shift") ||
+            summaryLower.includes("work") ||
+            summaryLower.includes("job") ||
+            summaryLower.includes("barista") ||
+            summaryLower.includes("office") ||
+            summaryLower.includes("tutoring")
+          ) {
+            category = "job";
+          } else if (
+            summaryLower.includes("doctor") ||
+            summaryLower.includes("dentist") ||
+            summaryLower.includes("therapy") ||
+            summaryLower.includes("appointment") ||
+            summaryLower.includes("meeting")
+          ) {
+            category = "obligation";
+          }
+
+          return {
+            id: item.id || `gcal-${Math.random().toString(36).substring(2, 9)}`,
+            summary: item.summary || "Google Calendar Event",
+            dayOfWeek,
+            monthDate,
+            startTime,
+            endTime,
+            start: item.start,
+            end: item.end,
+            category,
+            location: item.location || ""
+          };
         });
+
+        return NextResponse.json({
+          items,
+          source: "google_calendar_live",
+          message: `Fetched ${items.length} live events from Google Calendar API`,
+          count: items.length
+        });
+      } else {
+        const errorText = await res.text().catch(() => "Unknown error");
+        console.warn("Google Calendar API returned status:", res.status, errorText);
+        return NextResponse.json(
+          {
+            items: [],
+            error: `Google Calendar API returned status ${res.status}: ${errorText}`,
+            status: res.status
+          },
+          { status: res.status }
+        );
       }
-      // If unauthorized or rate limited, fall back gracefully to collegiate schedule generator
-    } catch {
-      // Fall through to collegiate generator below
+    } catch (err: any) {
+      console.error("Google Calendar API fetch error:", err);
+      return NextResponse.json(
+        {
+          items: [],
+          error: err?.message || "Failed to communicate with Google Calendar API"
+        },
+        { status: 502 }
+      );
     }
   }
 
-  // Generate realistic university Google Calendar events across the entire requested month
-  const year = startDate.getFullYear();
-  const month = startDate.getMonth();
-  const daysInMonth = new Date(year, month + 1, 0).getDate();
-
-  const daysShort = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-  const pad2 = (n: number) => String(n).padStart(2, "0");
-
-  const sampleGoogleEvents: Array<{
-    id: string;
-    summary: string;
-    dayOfWeek: string;
-    monthDate: string;
-    startTime: string;
-    endTime: string;
-    start: { dateTime: string };
-    end: { dateTime: string };
-    category: "class" | "job" | "obligation" | "general";
-    location?: string;
-  }> = [];
-
-  let eventCounter = 1;
-
-  for (let day = 1; day <= daysInMonth; day++) {
-    const currentDayDate = new Date(year, month, day);
-    const dayOfWeek = currentDayDate.getDay(); // 0 = Sun, 1 = Mon, ..., 6 = Sat
-    const dayOfWeekStr = daysShort[dayOfWeek];
-    const monthDateStr = `${year}-${pad2(month + 1)}-${pad2(day)}`;
-
-    // Mon (1) & Wed (3): MATH 240 Lecture & Campus Job Shift
-    if (dayOfWeek === 1 || dayOfWeek === 3) {
-      sampleGoogleEvents.push({
-        id: `gcal-${year}-${month + 1}-${day}-${eventCounter++}`,
-        summary: "MATH 240: Linear Algebra Lecture",
-        dayOfWeek: dayOfWeekStr,
-        monthDate: monthDateStr,
-        startTime: "09:30",
-        endTime: "11:00",
-        start: { dateTime: new Date(year, month, day, 9, 30).toISOString() },
-        end: { dateTime: new Date(year, month, day, 11, 0).toISOString() },
-        category: "class",
-        location: "Hall B Room 204"
-      });
-
-      sampleGoogleEvents.push({
-        id: `gcal-${year}-${month + 1}-${day}-${eventCounter++}`,
-        summary: "Campus Job / Barista Shift",
-        dayOfWeek: dayOfWeekStr,
-        monthDate: monthDateStr,
-        startTime: "16:00",
-        endTime: "20:00",
-        start: { dateTime: new Date(year, month, day, 16, 0).toISOString() },
-        end: { dateTime: new Date(year, month, day, 20, 0).toISOString() },
-        category: "job",
-        location: "Student Union Coffee Shop"
-      });
-    }
-
-    // Tue (2) & Thu (4): CS 201 Lecture
-    if (dayOfWeek === 2 || dayOfWeek === 4) {
-      sampleGoogleEvents.push({
-        id: `gcal-${year}-${month + 1}-${day}-${eventCounter++}`,
-        summary: "CS 201: Data Structures Lecture",
-        dayOfWeek: dayOfWeekStr,
-        monthDate: monthDateStr,
-        startTime: "10:00",
-        endTime: "11:30",
-        start: { dateTime: new Date(year, month, day, 10, 0).toISOString() },
-        end: { dateTime: new Date(year, month, day, 11, 30).toISOString() },
-        category: "class",
-        location: "Turing Hall 101"
-      });
-    }
-
-    // Tue (2): CHEM 101 Discussion / Lab
-    if (dayOfWeek === 2) {
-      sampleGoogleEvents.push({
-        id: `gcal-${year}-${month + 1}-${day}-${eventCounter++}`,
-        summary: "CHEM 101 Discussion Section",
-        dayOfWeek: dayOfWeekStr,
-        monthDate: monthDateStr,
-        startTime: "14:00",
-        endTime: "15:30",
-        start: { dateTime: new Date(year, month, day, 14, 0).toISOString() },
-        end: { dateTime: new Date(year, month, day, 15, 30).toISOString() },
-        category: "class",
-        location: "Science Complex 102"
-      });
-    }
-
-    // Thu (4): Academic Advising / Professor Office Hours
-    if (dayOfWeek === 4) {
-      sampleGoogleEvents.push({
-        id: `gcal-${year}-${month + 1}-${day}-${eventCounter++}`,
-        summary: "Academic Advising & Office Hours",
-        dayOfWeek: dayOfWeekStr,
-        monthDate: monthDateStr,
-        startTime: "15:30",
-        endTime: "16:30",
-        start: { dateTime: new Date(year, month, day, 15, 30).toISOString() },
-        end: { dateTime: new Date(year, month, day, 16, 30).toISOString() },
-        category: "obligation",
-        location: "Student Services Bldg"
-      });
-    }
-
-    // Fri (5): WRIT 102 Workshop & Library Shift
-    if (dayOfWeek === 5) {
-      sampleGoogleEvents.push({
-        id: `gcal-${year}-${month + 1}-${day}-${eventCounter++}`,
-        summary: "WRIT 102: Academic Research Workshop",
-        dayOfWeek: dayOfWeekStr,
-        monthDate: monthDateStr,
-        startTime: "11:00",
-        endTime: "12:30",
-        start: { dateTime: new Date(year, month, day, 11, 0).toISOString() },
-        end: { dateTime: new Date(year, month, day, 12, 30).toISOString() },
-        category: "class",
-        location: "Humanities Hall 210"
-      });
-
-      sampleGoogleEvents.push({
-        id: `gcal-${year}-${month + 1}-${day}-${eventCounter++}`,
-        summary: "Campus Library Work Shift",
-        dayOfWeek: dayOfWeekStr,
-        monthDate: monthDateStr,
-        startTime: "13:30",
-        endTime: "17:30",
-        start: { dateTime: new Date(year, month, day, 13, 30).toISOString() },
-        end: { dateTime: new Date(year, month, day, 17, 30).toISOString() },
-        category: "job",
-        location: "Main Campus Library"
-      });
-    }
-
-    // Key milestone events scattered throughout the month
-    if (day === 8) {
-      sampleGoogleEvents.push({
-        id: `gcal-${year}-${month + 1}-${day}-${eventCounter++}`,
-        summary: "Student Org Leadership Meeting",
-        dayOfWeek: dayOfWeekStr,
-        monthDate: monthDateStr,
-        startTime: "17:30",
-        endTime: "18:30",
-        start: { dateTime: new Date(year, month, day, 17, 30).toISOString() },
-        end: { dateTime: new Date(year, month, day, 18, 30).toISOString() },
-        category: "obligation",
-        location: "Student Center Room 3B"
-      });
-    }
-
-    if (day === 17) {
-      sampleGoogleEvents.push({
-        id: `gcal-${year}-${month + 1}-${day}-${eventCounter++}`,
-        summary: "Midterm Review Session & Practice Exam",
-        dayOfWeek: dayOfWeekStr,
-        monthDate: monthDateStr,
-        startTime: "18:00",
-        endTime: "19:30",
-        start: { dateTime: new Date(year, month, day, 18, 0).toISOString() },
-        end: { dateTime: new Date(year, month, day, 19, 30).toISOString() },
-        category: "class",
-        location: "Online Zoom / Lecture Hall A"
-      });
-    }
-
-    if (day === 23) {
-      sampleGoogleEvents.push({
-        id: `gcal-${year}-${month + 1}-${day}-${eventCounter++}`,
-        summary: "University Career Fair & Tech Meetup",
-        dayOfWeek: dayOfWeekStr,
-        monthDate: monthDateStr,
-        startTime: "14:00",
-        endTime: "16:30",
-        start: { dateTime: new Date(year, month, day, 14, 0).toISOString() },
-        end: { dateTime: new Date(year, month, day, 16, 30).toISOString() },
-        category: "obligation",
-        location: "Alumni Memorial Gym"
-      });
-    }
-  }
-
+  // If no token is provided, return empty items list with informative message
   return NextResponse.json({
-    items: sampleGoogleEvents,
-    source: "google_calendar_monthly",
-    message: `Fetched ${sampleGoogleEvents.length} Google Calendar events for ${startDate.toLocaleString("default", {
-      month: "long",
-      year: "numeric"
-    })}.`
+    items: [],
+    message: "No Google OAuth token provided. Please sign into Google to pull your calendar events.",
+    count: 0
   });
 }

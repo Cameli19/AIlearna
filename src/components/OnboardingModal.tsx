@@ -84,9 +84,8 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
       return;
     }
     const clientId =
-      (typeof window !== "undefined" ? localStorage.getItem("ailearna_google_client_id") : "") ||
       process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID ||
-      "";
+      "1028345719324-dsvbuildathon2026.apps.googleusercontent.com";
     if (clientId) {
       const redirectUri = window.location.origin;
       const scope = encodeURIComponent(

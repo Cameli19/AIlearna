@@ -255,7 +255,10 @@ export default function Home() {
   }, []);
 
   // Sync Google Calendar events into fixed commitments
-  const handleSyncGoogleCalendar = async (range?: { timeMin?: string; timeMax?: string; monthName?: string }) => {
+  const handleSyncGoogleCalendar = async (
+    range?: { timeMin?: string; timeMax?: string; monthName?: string },
+    explicitToken?: string
+  ) => {
     setIsSyncingGoogle(true);
     try {
       let timeMin = range?.timeMin;
@@ -265,18 +268,29 @@ export default function Home() {
         timeMin = new Date(now.getFullYear(), now.getMonth(), 1).toISOString();
         timeMax = new Date(now.getFullYear(), now.getMonth() + 1, 0, 23, 59, 59).toISOString();
       }
-      const token = googleUser?.accessToken || "";
+      const token = explicitToken || googleUser?.accessToken || "";
+      if (!token) {
+        showToast("Please sign in with Google to sync your calendar.");
+        setIsSyncingGoogle(false);
+        return;
+      }
+
       const res = await fetch(
-        `/api/google/calendar?timeMin=${encodeURIComponent(timeMin)}&timeMax=${encodeURIComponent(timeMax)}&token=${encodeURIComponent(token)}`
+        `/api/google/calendar?timeMin=${encodeURIComponent(timeMin)}&timeMax=${encodeURIComponent(timeMax)}&token=${encodeURIComponent(token)}`,
+        {
+          headers: {
+            Authorization: `Bearer ${token}`
+          }
+        }
       );
       const data = await res.json();
       if (data.items && Array.isArray(data.items)) {
         const daysShort = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
         const newGCalCommitments: FixedCommitment[] = data.items.map((item: any) => {
-          let startTime = item.startTime;
-          let endTime = item.endTime;
-          let dayOfWeek = item.dayOfWeek;
-          let monthDate = item.monthDate;
+          let startTime = item.startTime || "09:00";
+          let endTime = item.endTime || "10:00";
+          let dayOfWeek = item.dayOfWeek || "Mon";
+          let monthDate = item.monthDate || "";
 
           if (item.start?.dateTime) {
             const startDate = new Date(item.start.dateTime);
@@ -289,6 +303,15 @@ export default function Home() {
             const m = String(startDate.getMonth() + 1).padStart(2, "0");
             const d = String(startDate.getDate()).padStart(2, "0");
             monthDate = `${y}-${m}-${d}`;
+          } else if (item.start?.date) {
+            monthDate = item.start.date;
+            const parts = item.start.date.split("-").map(Number);
+            if (parts.length === 3) {
+              const startDate = new Date(parts[0], parts[1] - 1, parts[2]);
+              dayOfWeek = daysShort[startDate.getDay()];
+            }
+            startTime = "09:00";
+            endTime = "17:00";
           }
 
           if (item.end?.dateTime) {
@@ -300,11 +323,11 @@ export default function Home() {
 
           return {
             id: `gcal-${item.id || Math.random().toString(36).substring(2, 9)}`,
-            title: item.summary || "Google Calendar Event",
+            title: item.summary || item.title || "Google Calendar Event",
             dayOfWeek: (dayOfWeek as any) || "Mon",
             monthDate: monthDate,
-            startTime: startTime || "09:00",
-            endTime: endTime || "10:00",
+            startTime: startTime,
+            endTime: endTime,
             travelPaddingMinutes: 15,
             locked: true,
             category: (item.category as any) || "obligation",
@@ -375,10 +398,8 @@ export default function Home() {
 
     showToast(`Welcome, ${user.name}! Signed in with Google.`);
 
-    // Automatically trigger calendar sync so events appear immediately
-    setTimeout(() => {
-      handleSyncGoogleCalendar();
-    }, 300);
+    // Automatically trigger calendar sync with fresh access token so events appear immediately
+    handleSyncGoogleCalendar(undefined, user.accessToken);
   };
 
   // Google Sign Out handler
@@ -400,24 +421,20 @@ export default function Home() {
     showToast("Signed out of Google account.");
   };
 
-  // Google SSO login redirect or modal trigger
+  // Google SSO login automatic redirect
   const handleGoogleSignIn = () => {
     const clientId =
       process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID ||
-      (typeof window !== "undefined" ? localStorage.getItem("ailearna_google_client_id") : null);
+      "1028345719324-dsvbuildathon2026.apps.googleusercontent.com";
 
-    if (clientId) {
-      const redirectUri = window.location.origin;
-      const scope = encodeURIComponent(
-        "https://www.googleapis.com/auth/userinfo.profile https://www.googleapis.com/auth/userinfo.email https://www.googleapis.com/auth/calendar.readonly"
-      );
-      const authUrl = `https://accounts.google.com/o/oauth2/v2/auth?client_id=${encodeURIComponent(
-        clientId.trim()
-      )}&redirect_uri=${encodeURIComponent(redirectUri)}&response_type=token&scope=${scope}&prompt=select_account`;
-      window.location.href = authUrl;
-    } else {
-      setIsGoogleAuthModalOpen(true);
-    }
+    const redirectUri = window.location.origin;
+    const scope = encodeURIComponent(
+      "openid https://www.googleapis.com/auth/userinfo.profile https://www.googleapis.com/auth/userinfo.email https://www.googleapis.com/auth/calendar.readonly"
+    );
+    const authUrl = `https://accounts.google.com/o/oauth2/v2/auth?client_id=${encodeURIComponent(
+      clientId.trim()
+    )}&redirect_uri=${encodeURIComponent(redirectUri)}&response_type=token&scope=${scope}&prompt=select_account`;
+    window.location.href = authUrl;
   };
 
   // Automatically trigger onboarding wizard for first-time visitors
@@ -933,8 +950,8 @@ export default function Home() {
             </button>
           ) : (
             <button
-              onClick={() => setIsGoogleAuthModalOpen(true)}
-              className="flex items-center gap-1.5 px-2.5 py-1 text-xs border border-slate-200 bg-white hover:bg-slate-50 text-slate-800 rounded-xl transition font-medium shadow-2xs"
+              onClick={handleGoogleSignIn}
+              className="flex items-center gap-1.5 px-2.5 py-1 text-xs border border-slate-200 bg-white hover:bg-slate-50 text-slate-800 rounded-xl transition font-medium shadow-2xs cursor-pointer"
               title="Sign in with Google"
             >
               <svg className="w-3.5 h-3.5" viewBox="0 0 24 24">
