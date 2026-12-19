@@ -46,10 +46,26 @@ export async function GET(req: NextRequest) {
       console.error("Google Calendar API returned error:", res.status, errBody);
       
       let errMsg = "Unable to access your Google Calendar.";
-      if (res.status === 401) {
-        errMsg = "Google Calendar authorization expired. Please sign out and sign in again.";
-      } else if (res.status === 403) {
-        errMsg = "Calendar access not granted. Please ensure Calendar permission is approved.";
+      try {
+        const parsed = JSON.parse(errBody);
+        const gErr = parsed.error;
+        if (gErr?.message) {
+          if (gErr.message.includes("has not been used in project") || gErr.message.includes("is disabled")) {
+            errMsg = "Google Calendar API is not enabled in your Google Cloud Project. Please enable 'Google Calendar API' in APIs & Services > Library in GCP.";
+          } else if (res.status === 401) {
+            errMsg = "Google Calendar authorization expired or revoked. Please sign out and sign in again.";
+          } else if (res.status === 403) {
+            errMsg = `Calendar access not granted: ${gErr.message}`;
+          } else {
+            errMsg = gErr.message;
+          }
+        }
+      } catch {
+        if (res.status === 401) {
+          errMsg = "Google Calendar authorization expired. Please sign out and sign in again.";
+        } else if (res.status === 403) {
+          errMsg = "Calendar access not granted. Please ensure the Google Calendar API is enabled in your Google Cloud Console.";
+        }
       }
 
       return NextResponse.json(
