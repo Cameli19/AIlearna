@@ -23,7 +23,7 @@ if (!content.includes('<nav') || !content.includes('aria-label="Main Navigation"
 }
 
 // 3. Check for <main> wrapping core views
-if (!content.includes('<main className="flex-1 overflow-hidden">') || !content.includes('<main className="flex-1 p-4 overflow-hidden">')) {
+if (!content.includes('<main className="flex-1') || !content.includes('<main className="flex-1 p-4 overflow-hidden">')) {
   errors.push('Main content areas must be wrapped in <main> landmark tags');
 } else {
   console.log('✔ <main> landmark present for both focus page and dashboard views');

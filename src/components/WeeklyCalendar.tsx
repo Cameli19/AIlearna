@@ -97,6 +97,10 @@ export const WeeklyCalendar: React.FC<WeeklyCalendarProps> = ({
 
   const [newTitle, setNewTitle] = useState("");
   const [newDay, setNewDay] = useState<DayOfWeek>("Mon");
+  const [newDate, setNewDate] = useState<string>(() => {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  });
   const [newStart, setNewStart] = useState("10:00");
   const [newEnd, setNewEnd] = useState("11:30");
   const [newCourseId, setNewCourseId] = useState<string>("");
@@ -139,14 +143,30 @@ export const WeeklyCalendar: React.FC<WeeklyCalendarProps> = ({
     const [eh, em] = newEnd.split(":").map(Number);
     const durationMins = Math.max(15, (eh * 60 + em) - (sh * 60 + sm));
 
+    let effectiveDay = newDay;
+    let effectiveMonthDate: string | undefined = undefined;
+
+    if (viewMode === "month") {
+      effectiveMonthDate = newDate;
+      const [y, m, d] = newDate.split("-").map(Number);
+      const dObj = new Date(y, m - 1, d);
+      effectiveDay = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][dObj.getDay()] as DayOfWeek;
+    } else {
+      const matchedWeekDay = weekDayDates.find((w) => w.day === newDay);
+      if (matchedWeekDay) {
+        effectiveMonthDate = matchedWeekDay.dateStr;
+      }
+    }
+
     const block: StudyBlock = {
       id: `manual-sb-${Date.now()}`,
       title: newTitle.trim(),
-      dayOfWeek: newDay,
+      dayOfWeek: effectiveDay,
       startTime: newStart,
       endTime: newEnd,
       durationMins,
       courseId: newCourseId || undefined,
+      monthDate: effectiveMonthDate,
       isStudentAuthored: true
     };
 
@@ -390,7 +410,7 @@ export const WeeklyCalendar: React.FC<WeeklyCalendarProps> = ({
         </div>
       </div>
 
-      {/* Manual Add Study Block Modal / Sub-bar */}
+      {/* Manual Add Study Block Sub-bar / Form */}
       {isAddingBlock && (
         <form
           onSubmit={handleCreateBlock}
@@ -399,35 +419,58 @@ export const WeeklyCalendar: React.FC<WeeklyCalendarProps> = ({
           <input
             type="text"
             required
-            placeholder="Study session title..."
+            placeholder={viewMode === "month" ? "Study block title for date..." : "Study block title for day..."}
             value={newTitle}
             onChange={(e) => setNewTitle(e.target.value)}
             className="flex-1 min-w-[160px] px-3 py-1.5 bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl text-xs"
           />
-          <select
-            value={newDay}
-            onChange={(e) => setNewDay(e.target.value as DayOfWeek)}
-            className="px-2.5 py-1.5 bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl text-xs"
-          >
-            {DAYS_OF_WEEK.map((d) => (
-              <option key={d} value={d}>{d}</option>
-            ))}
-          </select>
-          <div className="flex items-center gap-1">
+
+          {viewMode === "month" ? (
+            <div className="flex items-center gap-1 bg-[var(--bg-surface)] border border-[var(--border-subtle)] px-2 py-1 rounded-xl">
+              <CalendarIcon className="w-3.5 h-3.5 text-[#D96B43]" />
+              <input
+                type="date"
+                required
+                value={newDate}
+                onChange={(e) => setNewDate(e.target.value)}
+                className="bg-transparent text-xs text-[var(--text-main)] outline-none"
+                title="Select exact date in month"
+              />
+            </div>
+          ) : (
+            <div className="flex items-center gap-1 bg-[var(--bg-surface)] border border-[var(--border-subtle)] px-2 py-1 rounded-xl">
+              <Clock className="w-3.5 h-3.5 text-[#D96B43]" />
+              <select
+                value={newDay}
+                onChange={(e) => setNewDay(e.target.value as DayOfWeek)}
+                className="bg-transparent text-xs text-[var(--text-main)] outline-none cursor-pointer"
+                title="Select specific day of the week"
+              >
+                {weekDayDates.map((w) => (
+                  <option key={w.day} value={w.day}>
+                    {w.day} ({w.label})
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
+
+          <div className="flex items-center gap-1 bg-[var(--bg-surface)] border border-[var(--border-subtle)] px-2 py-1 rounded-xl">
             <input
               type="time"
               value={newStart}
               onChange={(e) => setNewStart(e.target.value)}
-              className="px-2 py-1 bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-lg text-xs"
+              className="bg-transparent text-xs text-[var(--text-main)] outline-none"
             />
-            <span>–</span>
+            <span className="text-[var(--text-muted)]">–</span>
             <input
               type="time"
               value={newEnd}
               onChange={(e) => setNewEnd(e.target.value)}
-              className="px-2 py-1 bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-lg text-xs"
+              className="bg-transparent text-xs text-[var(--text-main)] outline-none"
             />
           </div>
+
           <select
             value={newCourseId}
             onChange={(e) => setNewCourseId(e.target.value)}
@@ -438,11 +481,12 @@ export const WeeklyCalendar: React.FC<WeeklyCalendarProps> = ({
               <option key={c.id} value={c.id}>{c.code}</option>
             ))}
           </select>
+
           <button
             type="submit"
-            className="px-3.5 py-1.5 bg-[#D96B43] hover:bg-[#C85A32] text-white font-bold rounded-xl text-xs transition"
+            className="px-3.5 py-1.5 bg-[#D96B43] hover:bg-[#C85A32] text-white font-bold rounded-xl text-xs transition shadow-2xs"
           >
-            Save
+            Save Block
           </button>
           <button
             type="button"
@@ -490,9 +534,21 @@ export const WeeklyCalendar: React.FC<WeeklyCalendarProps> = ({
                         {thisDayInfo?.label}
                       </span>
                     </div>
-                    <span className="text-[10px] text-[var(--text-subtle)]">
-                      {dayCommitments.length + dayStudyBlocks.length} items
-                    </span>
+                    <div className="flex items-center gap-1.5">
+                      <span className="text-[10px] text-[var(--text-subtle)]">
+                        {dayCommitments.length + dayStudyBlocks.length} items
+                      </span>
+                      <button
+                        onClick={() => {
+                          setNewDay(day);
+                          setIsAddingBlock(true);
+                        }}
+                        className="w-5 h-5 rounded-md flex items-center justify-center bg-[var(--bg-subtle)] hover:bg-[#D96B43] hover:text-white text-[var(--text-subtle)] transition"
+                        title={`Add study block to ${day} (${thisDayInfo?.label})`}
+                      >
+                        <Plus className="w-3 h-3" />
+                      </button>
+                    </div>
                   </div>
 
                   <div className="flex-1 space-y-2 overflow-y-auto">
@@ -731,15 +787,13 @@ export const WeeklyCalendar: React.FC<WeeklyCalendarProps> = ({
 
                   <button
                     onClick={() => {
-                      setAdvanceBookingDate(cellDateStr);
-                      setAdvanceTitle("");
-                      setAdvanceStart("10:00");
-                      setAdvanceEnd("11:30");
-                      setAdvanceBookingType("study");
+                      setNewDate(cellDateStr);
+                      setIsAddingBlock(true);
                     }}
-                    className="text-[9px] text-[var(--text-subtle)] hover:text-[#D96B43] flex items-center justify-center gap-0.5 pt-0.5 border-t border-[var(--border-subtle)]/60 font-semibold"
+                    className="text-[9px] text-[var(--text-subtle)] hover:text-[#D96B43] flex items-center justify-center gap-0.5 pt-0.5 border-t border-[var(--border-subtle)]/60 font-semibold cursor-pointer"
+                    title={`Add study block for ${cellDateStr}`}
                   >
-                    <Plus className="w-2.5 h-2.5" /> Book
+                    <Plus className="w-2.5 h-2.5" /> Add Block
                   </button>
                 </div>
               );

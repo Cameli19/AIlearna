@@ -794,7 +794,7 @@ export default function Home() {
     }
 
     if (lower.includes("reflect") || lower.includes("retrospective")) {
-      setIsReflectOpen(true);
+      handleStartWeeklyReflection();
       return;
     }
 
@@ -886,6 +886,71 @@ export default function Home() {
         whyExplanation: "Parsing syllabi into structured micro-steps eliminates ambiguity around project scale."
       }
     ]);
+  };
+
+  // Conversational Weekly Reflection handler
+  const handleStartWeeklyReflection = async () => {
+    setMainTab("coach");
+    setActivePage("dashboard");
+
+    const totalSteps = assignments.reduce((acc, a) => acc + (a.steps?.length || 0), 0);
+    const completedSteps = assignments.reduce(
+      (acc, a) => acc + (a.steps?.filter((s) => s.status === "done")?.length || 0),
+      0
+    );
+
+    setIsCoachLoading(true);
+
+    try {
+      const res = await fetch("/api/coach/reflect", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          mode: profile.mode,
+          completedTasksCount: completedSteps,
+          missedOrOverrunCount: Math.max(0, totalSteps - completedSteps),
+          studentReflectionText: "Weekly reflection check-in initiated by student"
+        })
+      });
+
+      const data = await res.json();
+
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: `msg-reflect-${Date.now()}`,
+          sender: "coach",
+          text: `✨ **Weekly Reflection Check-In**\n\n${data.praise || `You checked off ${completedSteps} task milestone(s) this week!`}\n\n${data.coachPrompt || "Looking back at your week, how realistic did your study blocks feel? Did any tasks take longer than you planned, or did you encounter unexpected friction?"}`,
+          timestamp: "Just now",
+          reasoning: `Weekly reflection check-in: ${completedSteps} of ${totalSteps} milestone steps completed. Active buffer: ${profile.bufferPct}%.`,
+          whyExplanation: "Reflecting on actual time variance and energy friction turns past study weeks into calibrated planning algorithms for next week.",
+          actions: [
+            { id: `act-ref-1-${Date.now()}`, label: "Felt realistic & manageable", variant: "primary" },
+            { id: `act-ref-2-${Date.now()}`, label: "Underestimated task times", variant: "secondary" },
+            { id: `act-ref-3-${Date.now()}`, label: "Too many unexpected disruptions", variant: "secondary" }
+          ]
+        }
+      ]);
+    } catch (e) {
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: `msg-reflect-${Date.now()}`,
+          sender: "coach",
+          text: `✨ **Weekly Reflection Check-In**\n\nLooking back at your week, how realistic did your study blocks and task estimates feel? Did any assignments take longer than planned, or did you encounter unexpected disruptions? Reply below and let's calibrate your schedule for next week!`,
+          timestamp: "Just now",
+          reasoning: "Starting conversational weekly reflection.",
+          whyExplanation: "Reflecting on actual time variance helps calibrate planning buffers for next week.",
+          actions: [
+            { id: `act-ref-1-${Date.now()}`, label: "Felt realistic & manageable", variant: "primary" },
+            { id: `act-ref-2-${Date.now()}`, label: "Underestimated task times", variant: "secondary" },
+            { id: `act-ref-3-${Date.now()}`, label: "Too many unexpected disruptions", variant: "secondary" }
+          ]
+        }
+      ]);
+    } finally {
+      setIsCoachLoading(false);
+    }
   };
 
   // Onboarding completion handler
@@ -1004,15 +1069,15 @@ export default function Home() {
             <span className="hidden sm:inline">Adjust Schedule</span>
           </button>
 
-          {/* End of Week Reflection Button */}
+          {/* Weekly Reflection Button */}
           <button
-            onClick={() => setIsReflectOpen(true)}
-            aria-label="End of Week Reflection"
-            className="flex items-center gap-1.5 text-xs px-3 py-1.5 bg-white hover:bg-[#F3EDE2] text-[#242B35] border border-[#EFE8DF] rounded-2xl font-semibold transition"
-            title="End of week review, calibration, and rest celebration"
+            onClick={handleStartWeeklyReflection}
+            aria-label="Weekly Reflection"
+            className="flex items-center gap-1.5 text-xs px-3 py-1.5 bg-white hover:bg-[#F3EDE2] text-[#242B35] border border-[#EFE8DF] rounded-2xl font-semibold transition cursor-pointer"
+            title="Reflect on your week with your AI Coach and calibrate your schedule"
           >
             <Compass className="w-3.5 h-3.5 text-[#4A8282]" />
-            <span className="hidden lg:inline">End of Week Reflection</span>
+            <span className="hidden lg:inline">Weekly Reflection</span>
           </button>
 
           {/* Profile & Life Commitments Modal */}
@@ -1076,7 +1141,7 @@ export default function Home() {
 
       {/* Main Content Area: Focus Page vs Dashboard */}
       {activePage === "focus" ? (
-        <main className="flex-1 overflow-hidden">
+        <main className="flex-1 h-full overflow-y-auto">
           <FocusWorkPage
             assignments={assignments}
             studyBlocks={studyBlocks}

@@ -202,6 +202,31 @@ export async function POST(req: NextRequest) {
         replyText = `Take a deep breath, ${studentName}. Feeling overwhelmed is completely normal when assignments and life pile up—it's usually our brain trying to hold too many deadlines at once. Let's offload that right now:\n\n1. Look at your nearest deadline on your task list.\n2. We'll ignore the rest of the week for a moment and pick just ONE 25-minute micro-step to start.\n3. Your rest blocks and work shifts stay strictly protected.\n\nWhich single task is weighing on you most right now? We can schedule a short focus session for it right away.`;
         why = "Cognitive offloading and micro-step isolation reduce decision fatigue and cortisol spikes.";
         actions = ["Break down nearest task", "Schedule 45m focus block", "Open Focus Mode"];
+      } else if (
+        lower.includes("underestimate") ||
+        lower.includes("took longer") ||
+        lower.includes("disruption") ||
+        lower.includes("realistic & manageable") ||
+        lower.includes("felt realistic") ||
+        lower.includes("weekly reflection") ||
+        lower.includes("reflect")
+      ) {
+        if (lower.includes("underestimate") || lower.includes("took longer")) {
+          reasoningText = `Student reflected that task estimates were too tight this week. Recommending a calibration adjustment: increasing weekly planning buffer from ${profile.bufferPct || 15}% to 25% and adding 15-minute transition padding.`;
+          replyText = `That is super valuable feedback, ${studentName}! Human brains naturally fall into the "planning fallacy"—we picture best-case scenarios without accounting for mental fatigue.\n\nHere is how we calibrate for next week:\n1. We will increase your **planning buffer to 25%** so a 60-minute task is scheduled with 75 minutes of breathing room.\n2. We will keep each study session capped at ${sessionCap} minutes with scheduled breaks.\n\nWould you like me to draft your next weekly plan with this calibrated buffer?`;
+          why = "Calibrating task buffers based on empirical variance eliminates recurring schedule slippage and burnout.";
+          actions = ["Draft weekly plan with 25% buffer", "Review upcoming assignments"];
+        } else if (lower.includes("disruption")) {
+          reasoningText = `Student reported frequent unexpected disruptions. Prescribing proactive schedule defense: designate one open 'catch-up' block and protect non-negotiable downtime.`;
+          replyText = `Unexpected disruptions happen to every university student—shift calls, group project emergencies, or life getting in the way. Rather than hoping for zero disruptions, we build **shock absorbers** into your schedule:\n\n1. Let's designate one 60-minute **Flex / Catch-up Block** on Friday or over the weekend.\n2. Keep your sleep and meal commitments locked and protected.\n\nShall we draft your next week with a dedicated flex block?`;
+          why = "Dedicated flex blocks provide psychological margin so an unexpected event doesn't derail your entire week.";
+          actions = ["Add Weekend Flex Block", "Draft weekly plan"];
+        } else {
+          reasoningText = `Student confirmed their week felt realistic and manageable. Reinforcing successful pacing algorithms.`;
+          replyText = `Fantastic job, ${studentName}! Having a week that felt realistic and manageable means your current focus windows and task breakdown sizes are in sweet harmony. We will keep this rhythm as our baseline.\n\nWould you like to review your upcoming deadlines and draft next week's plan?`;
+          why = "Positive reinforcement of calibrated pacing strengthens consistent executive functioning self-efficacy.";
+          actions = ["Draft weekly plan", "View upcoming assignments"];
+        }
       } else if (lower.includes("shift") || lower.includes("work") || lower.includes("boss") || lower.includes("job")) {
         reasoningText = `Student mentioned work/job shift constraints. Work commitments are categorized as immutable fixed constraints. Checking current commitments (${effectiveCommitments.length}) and verifying travel buffer (${travelBuffer}m).`;
         replyText = `Your job shifts are fixed commitments—we treat them as non-negotiable anchors. If your work hours change (like an extra shift or swap), tell me the day and hours, or click the **Adjust Schedule** button. I'll immediately re-balance your study blocks so you still have downtime.`;

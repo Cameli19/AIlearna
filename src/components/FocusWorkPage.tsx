@@ -211,7 +211,7 @@ export const FocusWorkPage: React.FC<FocusWorkPageProps> = ({
   };
 
   return (
-    <div className="flex flex-col min-h-screen overflow-y-auto bg-[#FAF7F2] text-[#242B35] font-sans pb-24">
+    <div className="flex flex-col min-h-full bg-[#FAF7F2] text-[#242B35] font-sans pb-36">
       {/* Top Navigation Bar */}
       <header className="h-16 bg-white border-b border-[#EFE8DF] px-6 flex items-center justify-between shrink-0 shadow-2xs sticky top-0 z-20">
         <div className="flex items-center gap-4">
@@ -253,7 +253,7 @@ export const FocusWorkPage: React.FC<FocusWorkPageProps> = ({
       </header>
 
       {/* Main Focus Canvas */}
-      <main className="flex-1 max-w-6xl w-full mx-auto p-6 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      <div className="flex-1 max-w-6xl w-full mx-auto p-6 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start pb-16">
         {/* Left Column (5 cols): 3-Phase Pomodoro Timer */}
         <section className="lg:col-span-5 flex flex-col gap-4">
           <div className="bg-white rounded-3xl border border-[#EFE8DF] p-6 shadow-xs flex flex-col items-center justify-center text-center space-y-5">
@@ -703,7 +703,7 @@ export const FocusWorkPage: React.FC<FocusWorkPageProps> = ({
             )}
           </div>
         </section>
-      </main>
+      </div>
 
       {/* Celebration Modal when student finishes study session */}
       {showCelebration && (
