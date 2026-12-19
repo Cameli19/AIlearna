@@ -57,7 +57,19 @@ export const GoogleSignInButton: React.FC<GoogleSignInButtonProps> = ({
     const envId = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID || "";
     const customId = typeof window !== "undefined" ? localStorage.getItem("ailearna_google_client_id") || "" : "";
     const activeId = customId || envId;
-    setClientId(activeId);
+
+    if (activeId && activeId.endsWith(".apps.googleusercontent.com")) {
+      setClientId(activeId);
+    } else {
+      fetch("/api/google/config")
+        .then((r) => r.json())
+        .then((data) => {
+          if (data?.clientId && data.clientId.endsWith(".apps.googleusercontent.com")) {
+            setClientId(data.clientId);
+          }
+        })
+        .catch((err) => console.warn("Could not fetch server client ID in GoogleSignInButton:", err));
+    }
   }, []);
 
   useEffect(() => {

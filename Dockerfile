@@ -17,6 +17,8 @@ RUN mkdir -p /app/public
 
 # Environment variables must be present at build time if used in client
 ENV NEXT_TELEMETRY_DISABLED 1
+ARG NEXT_PUBLIC_GOOGLE_CLIENT_ID
+ENV NEXT_PUBLIC_GOOGLE_CLIENT_ID=$NEXT_PUBLIC_GOOGLE_CLIENT_ID
 
 RUN npm run build
 
