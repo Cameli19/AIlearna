@@ -78,34 +78,8 @@ export default function Home() {
   };
 
   // 1. Core State
-  // Check if onboarding completed; if not, initialize clean slate without pre-filled names or courses
+  // Clean initial slate without default accounts or mock student profiles
   const [profile, setProfile] = useState<StudentProfile>(() => {
-    if (typeof window !== "undefined") {
-      const onboarded = localStorage.getItem("ailearna_onboarding_completed") || localStorage.getItem("allearna_onboarding_completed");
-      if (onboarded) {
-        return {
-          name: "Alex",
-          mode: "collaborative",
-          sessionCapMins: 90,
-          travelPaddingMins: 15,
-          bufferPct: 12,
-          preferredStudyTime: "evening",
-          nudgeCountToday: 0,
-          nudgeCapDaily: 1,
-          consecutiveDeclines: 0,
-          hasCompletedOnboarding: true,
-          activeJourneyStage: 3,
-          theme: "warm",
-          isDarkMode: false,
-          weeklyPlanningDay: "Sun",
-          weeklyPlanningTime: "14:00",
-          weeklyPlanningEnabled: true,
-          shiftScheduleType: "static",
-          shiftLeadTimeWeeks: 2
-        };
-      }
-    }
-    // Clean initial slate
     return {
       name: "",
       mode: "collaborative",
@@ -128,154 +102,10 @@ export default function Home() {
     };
   });
 
-  const [courses, setCourses] = useState<Course[]>(() => {
-    if (typeof window !== "undefined") {
-      const onboarded = localStorage.getItem("allearna_onboarding_completed");
-      if (onboarded) {
-        return [
-          { id: "c1", name: "CS 201: Data Structures", code: "CS 201", color: "indigo", badgeLabel: "CS201" },
-          { id: "c2", name: "BIO 110: Cellular Biology", code: "BIO 110", color: "emerald", badgeLabel: "BIO110" },
-          { id: "c3", name: "WRIT 102: Academic Research", code: "WRIT 102", color: "amber", badgeLabel: "WRIT" }
-        ];
-      }
-    }
-    return [];
-  });
-
-  const [commitments, setCommitments] = useState<FixedCommitment[]>(() => {
-    if (typeof window !== "undefined") {
-      const onboarded = localStorage.getItem("allearna_onboarding_completed");
-      if (onboarded) {
-        return [
-          {
-            id: "fc-1",
-            title: "Campus Job / Barista Shift",
-            dayOfWeek: "Mon",
-            startTime: "16:00",
-            endTime: "20:00",
-            travelPaddingMinutes: 15,
-            locked: true,
-            category: "job"
-          },
-          {
-            id: "fc-2",
-            title: "Campus Job / Barista Shift",
-            dayOfWeek: "Wed",
-            startTime: "16:00",
-            endTime: "20:00",
-            travelPaddingMinutes: 15,
-            locked: true,
-            category: "job"
-          },
-          {
-            id: "fc-3",
-            title: "CS 201 Lecture",
-            dayOfWeek: "Tue",
-            startTime: "10:00",
-            endTime: "11:30",
-            travelPaddingMinutes: 15,
-            locked: true,
-            category: "class"
-          },
-          {
-            id: "fc-4",
-            title: "CS 201 Lecture",
-            dayOfWeek: "Thu",
-            startTime: "10:00",
-            endTime: "11:30",
-            travelPaddingMinutes: 15,
-            locked: true,
-            category: "class"
-          }
-        ];
-      }
-    }
-    return [];
-  });
-
-  const [assignments, setAssignments] = useState<Assignment[]>(() => {
-    if (typeof window !== "undefined") {
-      const onboarded = localStorage.getItem("allearna_onboarding_completed");
-      if (onboarded) {
-        return [
-          {
-            id: "as-1",
-            courseId: "c2",
-            title: "Biology Lab Report: Cellular Respiration",
-            dueDate: "2026-10-23",
-            dueDay: "Fri",
-            dueTime: "23:59",
-            estimatedTotalMins: 270,
-            status: "scheduled",
-            steps: [
-              { id: "s1-1", assignmentId: "as-1", title: "Analyze and plot raw spectrophotometer data", estimatedMins: 60, status: "done", actualTimeCheck: "about", order: 1 },
-              { id: "s1-2", assignmentId: "as-1", title: "Draft Methods and Materials sections", estimatedMins: 75, status: "todo", order: 2 },
-              { id: "s1-3", assignmentId: "as-1", title: "Write Results, Discussion & Error Analysis", estimatedMins: 90, status: "todo", order: 3 },
-              { id: "s1-4", assignmentId: "as-1", title: "Review lab rubric and format citations", estimatedMins: 45, status: "todo", order: 4 }
-            ]
-          },
-          {
-            id: "as-2",
-            courseId: "c1",
-            title: "CS 201 Midterm Study: Trees & Graphs",
-            dueDate: "2026-10-22",
-            dueDay: "Thu",
-            dueTime: "10:00",
-            estimatedTotalMins: 210,
-            status: "scheduled",
-            steps: [
-              { id: "s2-1", assignmentId: "as-2", title: "Review Binary Search Tree traversal algorithms", estimatedMins: 60, status: "done", actualTimeCheck: "about", order: 1 },
-              { id: "s2-2", assignmentId: "as-2", title: "Solve practice problems: BFS, DFS & Dijkstra", estimatedMins: 90, status: "todo", order: 2 },
-              { id: "s2-3", assignmentId: "as-2", title: "Self-timed practice exam under exam conditions", estimatedMins: 60, status: "todo", order: 3 }
-            ]
-          }
-        ];
-      }
-    }
-    return [];
-  });
-
-  const [studyBlocks, setStudyBlocks] = useState<StudyBlock[]>(() => {
-    if (typeof window !== "undefined") {
-      const onboarded = localStorage.getItem("allearna_onboarding_completed");
-      if (onboarded) {
-        return [
-          {
-            id: "sb-1",
-            assignmentId: "as-2",
-            stepId: "s2-2",
-            title: "CS 201: Practice BFS/DFS Problems",
-            courseId: "c1",
-            dayOfWeek: "Tue",
-            startTime: "14:00",
-            endTime: "15:30",
-            durationMins: 90
-          },
-          {
-            id: "sb-2",
-            assignmentId: "as-1",
-            stepId: "s1-2",
-            title: "Bio Lab: Draft Methods & Materials",
-            courseId: "c2",
-            dayOfWeek: "Wed",
-            startTime: "13:00",
-            endTime: "14:15",
-            durationMins: 75
-          },
-          {
-            id: "sb-rest",
-            title: "Protected Rest / Downtime",
-            dayOfWeek: "Sun",
-            startTime: "09:00",
-            endTime: "21:00",
-            durationMins: 720,
-            isProtectedRest: true
-          }
-        ];
-      }
-    }
-    return [];
-  });
+  const [courses, setCourses] = useState<Course[]>([]);
+  const [commitments, setCommitments] = useState<FixedCommitment[]>([]);
+  const [assignments, setAssignments] = useState<Assignment[]>([]);
+  const [studyBlocks, setStudyBlocks] = useState<StudyBlock[]>([]);
 
   // 2. Navigation State: Dedicated Tabs to eliminate clutter
   const [mainTab, setMainTab] = useState<"coach" | "schedule" | "tasks">("coach");
@@ -329,13 +159,13 @@ export default function Home() {
       {
         id: "msg-1",
         sender: "coach",
-        text: "Hello! I'm AIlearna, your AI collegiate time-management and executive functioning coach. I'm here to help you deconstruct assignments, protect your locked commitments, and keep study sessions paced and manageable. How can I help you organize your week?",
+        text: "Hello! I'm AIlearna, your AI collegiate time-management and executive functioning coach. To personalize your schedule and sync your calendar, please sign in with your Google Account using the button at the top.",
         timestamp: "Just now",
-        reasoning: "Initialized AIlearna coaching environment. Ready to scaffold student autonomy without pressure.",
-        whyExplanation: "Treating work shifts and classes as immutable anchors prevents creating fragile, over-ambitious study plans.",
+        reasoning: "Initialized AIlearna coaching environment with a clean slate. Awaiting student Google authentication.",
+        whyExplanation: "Connecting your account enables automatic name assignment and protects immutable calendar commitments.",
         actions: [
-          { id: "act-1", label: "Draft my weekly plan", variant: "primary" },
-          { id: "act-2", label: "Start a focus session", variant: "secondary" },
+          { id: "act-1", label: "Sign in with Google", variant: "primary" },
+          { id: "act-2", label: "Draft my weekly plan", variant: "secondary" },
           { id: "act-3", label: "Break down an assignment", variant: "subtle" }
         ]
       }
@@ -360,25 +190,63 @@ export default function Home() {
     }
   }, [googleUser, profile, courses, commitments, assignments, studyBlocks, messages]);
 
-  // Restore Google user session on mount
+  // Verify token returned from Google OAuth redirect and fetch user info
+  const verifyAndLoginGoogleToken = async (token: string) => {
+    setIsSyncingGoogle(true);
+    try {
+      const res = await fetch("/api/google/auth", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ token })
+      });
+      const data = await res.json();
+      if (data.success && data.user) {
+        handleGoogleSignInSuccess(data.user);
+      } else {
+        showToast(data.error || "Google authentication failed.");
+      }
+    } catch (err) {
+      console.error("Google token verification failed:", err);
+      showToast("Network error during Google authentication.");
+    } finally {
+      setIsSyncingGoogle(false);
+    }
+  };
+
+  // Restore Google user session or handle OAuth redirect hash on mount
   useEffect(() => {
     if (typeof window === "undefined") return;
+
+    // 1. Check for OAuth access_token in URL hash (returned after Google login redirect)
+    const hash = window.location.hash;
+    if (hash && hash.includes("access_token=")) {
+      const params = new URLSearchParams(hash.replace(/^#/, ""));
+      const accessToken = params.get("access_token");
+      if (accessToken) {
+        window.history.replaceState(null, "", window.location.pathname);
+        verifyAndLoginGoogleToken(accessToken);
+        return;
+      }
+    }
+
+    // 2. Restore active Google user session if previously logged in
     const savedUserStr = localStorage.getItem("ailearna_active_google_user");
     if (savedUserStr) {
       try {
         const savedUser: GoogleUserProfile = JSON.parse(savedUserStr);
-        setGoogleUser(savedUser);
-        const savedDataStr = localStorage.getItem(`ailearna_userdata_${savedUser.email}`);
-        if (savedDataStr) {
-          const savedData = JSON.parse(savedDataStr);
-          if (savedData.profile) setProfile(savedData.profile);
-          if (savedData.courses) setCourses(savedData.courses);
-          if (savedData.commitments) setCommitments(savedData.commitments);
-          if (savedData.assignments) setAssignments(savedData.assignments);
-          if (savedData.studyBlocks) setStudyBlocks(savedData.studyBlocks);
-          if (savedData.messages) setMessages(savedData.messages);
-        } else {
+        if (savedUser && savedUser.name && savedUser.email) {
+          setGoogleUser(savedUser);
           setProfile((prev) => ({ ...prev, name: savedUser.name, googleProfile: savedUser }));
+          const savedDataStr = localStorage.getItem(`ailearna_userdata_${savedUser.email}`);
+          if (savedDataStr) {
+            const savedData = JSON.parse(savedDataStr);
+            if (savedData.profile) setProfile(savedData.profile);
+            if (savedData.courses) setCourses(savedData.courses);
+            if (savedData.commitments) setCommitments(savedData.commitments);
+            if (savedData.assignments) setAssignments(savedData.assignments);
+            if (savedData.studyBlocks) setStudyBlocks(savedData.studyBlocks);
+            if (savedData.messages) setMessages(savedData.messages);
+          }
         }
       } catch (e) {
         console.error("Error restoring Google user session:", e);
@@ -522,15 +390,34 @@ export default function Home() {
     }
     setProfile((prev) => ({
       ...prev,
+      name: "",
       googleProfile: undefined
     }));
-    setCommitments((prev) => prev.filter((c) => !c.isGoogleCalendarEvent));
+    setCourses([]);
+    setCommitments([]);
+    setAssignments([]);
+    setStudyBlocks([]);
     showToast("Signed out of Google account.");
   };
 
-  // Google SSO login simulator (legacy fallback)
-  const handleGoogleSignIn = async () => {
-    setIsGoogleAuthModalOpen(true);
+  // Google SSO login redirect or modal trigger
+  const handleGoogleSignIn = () => {
+    const clientId =
+      process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID ||
+      (typeof window !== "undefined" ? localStorage.getItem("ailearna_google_client_id") : null);
+
+    if (clientId) {
+      const redirectUri = window.location.origin;
+      const scope = encodeURIComponent(
+        "https://www.googleapis.com/auth/userinfo.profile https://www.googleapis.com/auth/userinfo.email https://www.googleapis.com/auth/calendar.readonly"
+      );
+      const authUrl = `https://accounts.google.com/o/oauth2/v2/auth?client_id=${encodeURIComponent(
+        clientId.trim()
+      )}&redirect_uri=${encodeURIComponent(redirectUri)}&response_type=token&scope=${scope}&prompt=select_account`;
+      window.location.href = authUrl;
+    } else {
+      setIsGoogleAuthModalOpen(true);
+    }
   };
 
   // Automatically trigger onboarding wizard for first-time visitors
@@ -868,6 +755,10 @@ export default function Home() {
     setMessages((prev) => [...prev, userMsg]);
 
     const lower = text.toLowerCase();
+    if (lower.includes("sign in with google") || lower.includes("connect google")) {
+      handleGoogleSignIn();
+      return;
+    }
     if (lower === "draft my week" || lower === "draft weekly plan" || lower.includes("draft my weekly plan")) {
       handleTriggerWeeklyPlan();
       return;
@@ -1058,7 +949,14 @@ export default function Home() {
 
           <div className="hidden md:flex items-center gap-2 px-3 py-1 bg-[#F5F0E8] border border-[#EFE8DF] rounded-2xl text-xs text-[#242B35]">
             <Coffee className="w-3.5 h-3.5 text-[#D96B43]" />
-            <span>Student: <strong>{profile.name || "Student"}</strong></span>
+            <span>
+              Student:{" "}
+              {profile.name ? (
+                <strong>{profile.name}</strong>
+              ) : (
+                <span className="text-slate-500 italic">No student assigned</span>
+              )}
+            </span>
             <span className="text-[#EFE8DF]">•</span>
             <span className="capitalize">{profile.mode === "collaborative" ? "Collaborative" : "Student-Led"}</span>
           </div>
@@ -1440,6 +1338,7 @@ export default function Home() {
         onComplete={handleOnboardingComplete}
         onClose={() => setIsOnboardingOpen(false)}
         onGoogleSignInSuccess={handleGoogleSignInSuccess}
+        onRequestGoogleSignIn={handleGoogleSignIn}
       />
 
       {/* Adjust Schedule Modal with Sick Day Locked Commitment awareness */}

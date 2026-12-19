@@ -3,80 +3,58 @@ import { NextRequest, NextResponse } from "next/server";
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json().catch(() => ({}));
-    const { token, simulatedUser, action, name, email, picture } = body;
-
-    // Direct / Demo / Custom Google SSO sign-in
-    if (action === "demo_login" || simulatedUser || email || name) {
-      const userName = name || simulatedUser?.name || "Jordan Taylor";
-      const userEmail = email || simulatedUser?.email || "jordan.taylor@university.edu";
-      const userPicture =
-        picture ||
-        simulatedUser?.picture ||
-        "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&q=80&w=150";
-
-      return NextResponse.json({
-        success: true,
-        user: {
-          name: userName,
-          email: userEmail,
-          picture: userPicture,
-          accessToken: token || "mock-gcal-token",
-          isConnected: true
-        }
-      });
-    }
+    const { token } = body;
 
     if (!token) {
-      // Default to standard collegiate demo user if called without specific token
-      return NextResponse.json({
-        success: true,
-        user: {
-          name: "Jordan Taylor",
-          email: "jordan.taylor@university.edu",
-          picture: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&q=80&w=150",
-          accessToken: "mock-gcal-token",
-          isConnected: true
-        }
-      });
+      return NextResponse.json(
+        {
+          success: false,
+          error: "No Google OAuth token provided. Please sign into your Google account from scratch."
+        },
+        { status: 400 }
+      );
     }
 
-    // Attempt live token verification with Google OAuth userinfo endpoint
-    try {
-      const res = await fetch("https://www.googleapis.com/oauth2/v3/userinfo", {
-        headers: {
-          Authorization: `Bearer ${token}`
-        }
-      });
-
-      if (res.ok) {
-        const user = await res.json();
-        return NextResponse.json({
-          success: true,
-          user: {
-            name: user.name || user.given_name || "Student",
-            email: user.email || "student@university.edu",
-            picture: user.picture,
-            accessToken: token,
-            isConnected: true
-          }
-        });
+    // Verify token directly against Google's OAuth 2.0 userinfo endpoint
+    const res = await fetch("https://www.googleapis.com/oauth2/v3/userinfo", {
+      headers: {
+        Authorization: `Bearer ${token}`
       }
-    } catch {
-      // Network or sandbox restricted live fetch fallback
+    });
+
+    if (!res.ok) {
+      return NextResponse.json(
+        {
+          success: false,
+          error: "Google OAuth token verification failed or expired. Please sign in with your Google account."
+        },
+        { status: 401 }
+      );
     }
 
-    // Fallback if token verification failed (e.g. sandbox or simulated token)
+    const googleUser = await res.json();
+    const fetchedName =
+      googleUser.name ||
+      `${googleUser.given_name || ""} ${googleUser.family_name || ""}`.trim() ||
+      googleUser.email.split("@")[0];
+
     return NextResponse.json({
       success: true,
       user: {
-        name: "Jordan Taylor",
-        email: "jordan.taylor@university.edu",
-        picture: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&q=80&w=150",
+        name: fetchedName,
+        email: googleUser.email,
+        picture: googleUser.picture,
         accessToken: token,
         isConnected: true
       }
     });
   } catch (error) {
-    return NextResponse.json({ success: false, error: "Google SSO verification failed" }, { status: 500 });
+    return NextResponse.json(
+      {
+        success: false,
+        error: "Google authentication service encountered an error."
+      },
+      { status: 500 }
+    );
   }
 }

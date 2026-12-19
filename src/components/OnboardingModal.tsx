@@ -31,6 +31,7 @@ interface OnboardingModalProps {
   }) => void;
   onClose?: () => void;
   onGoogleSignInSuccess?: (user: GoogleUserProfile) => void;
+  onRequestGoogleSignIn?: () => void;
 }
 
 export const OnboardingModal: React.FC<OnboardingModalProps> = ({
@@ -40,7 +41,8 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
   initialCommitments,
   onComplete,
   onClose,
-  onGoogleSignInSuccess
+  onGoogleSignInSuccess,
+  onRequestGoogleSignIn
 }) => {
   const [step, setStep] = useState<number>(1);
 
@@ -76,29 +78,23 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
 
   if (!isOpen) return null;
 
-  const handleGoogleSSO = async () => {
-    setIsSigningInWithGoogle(true);
-    try {
-      const res = await fetch("/api/google/auth", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "demo_login" })
-      });
-      const data = await res.json();
-      if (data.success && data.user) {
-        setName(data.user.name);
-        setGoogleConnected(true);
-        if (onGoogleSignInSuccess) {
-          onGoogleSignInSuccess({
-            ...data.user,
-            isConnected: true
-          });
-        }
-      }
-    } catch (err) {
-      console.error("Google sign in failed:", err);
-    } finally {
-      setIsSigningInWithGoogle(false);
+  const handleGoogleSSO = () => {
+    if (onRequestGoogleSignIn) {
+      onRequestGoogleSignIn();
+      return;
+    }
+    const clientId =
+      (typeof window !== "undefined" ? localStorage.getItem("ailearna_google_client_id") : "") ||
+      process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID ||
+      "";
+    if (clientId) {
+      const redirectUri = window.location.origin;
+      const scope = encodeURIComponent(
+        "https://www.googleapis.com/auth/userinfo.profile https://www.googleapis.com/auth/userinfo.email https://www.googleapis.com/auth/calendar.readonly"
+      );
+      window.location.href = `https://accounts.google.com/o/oauth2/v2/auth?client_id=${encodeURIComponent(
+        clientId
+      )}&redirect_uri=${encodeURIComponent(redirectUri)}&response_type=token&scope=${scope}&prompt=select_account`;
     }
   };
 
@@ -257,7 +253,7 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
                 <label className="block text-xs font-semibold text-slate-800 mb-1.5">What should AIlearna call you?</label>
                 <input
                   type="text"
-                  placeholder="Enter your first name (e.g. Maya, Jordan, Alex)"
+                  placeholder="Enter your full name or sign in with Google above"
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   className="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500/20 font-medium"
