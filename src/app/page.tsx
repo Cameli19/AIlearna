@@ -996,6 +996,7 @@ export default function Home() {
           {/* Adjust Schedule Button */}
           <button
             onClick={() => setIsAdjustOpen(true)}
+            aria-label="Adjust Schedule"
             className="flex items-center gap-1.5 text-xs px-3 py-1.5 bg-white hover:bg-[#F3EDE2] text-[#242B35] border border-[#EFE8DF] rounded-2xl font-semibold transition"
             title="Adjust schedule when work shifts or sickness happen"
           >
@@ -1006,6 +1007,7 @@ export default function Home() {
           {/* End of Week Reflection Button */}
           <button
             onClick={() => setIsReflectOpen(true)}
+            aria-label="End of Week Reflection"
             className="flex items-center gap-1.5 text-xs px-3 py-1.5 bg-white hover:bg-[#F3EDE2] text-[#242B35] border border-[#EFE8DF] rounded-2xl font-semibold transition"
             title="End of week review, calibration, and rest celebration"
           >
@@ -1016,6 +1018,7 @@ export default function Home() {
           {/* Profile & Life Commitments Modal */}
           <button
             onClick={() => setIsProfileModalOpen(true)}
+            aria-label="Profile & Shifts"
             className="flex items-center gap-1.5 text-xs px-2.5 py-1.5 bg-white hover:bg-[#F3EDE2] text-[#6B7280] hover:text-[#242B35] border border-[#EFE8DF] rounded-2xl font-medium transition"
             title="Edit student name, courses, or work shifts"
           >
@@ -1026,6 +1029,7 @@ export default function Home() {
           {/* Privacy Hub Button */}
           <button
             onClick={() => setIsPrivacyOpen(true)}
+            aria-label="Privacy"
             className="flex items-center gap-1.5 text-xs px-2.5 py-1.5 bg-[#F0F7F5] text-[#4A8282] hover:bg-[#E2F0EC] border border-[#D5EAE5] rounded-2xl font-medium transition"
             title="View student privacy and data controls"
           >

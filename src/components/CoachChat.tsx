@@ -387,9 +387,11 @@ export const CoachChat: React.FC<CoachChatProps> = ({
         <button
           type="submit"
           disabled={isLoading || !inputText.trim()}
+          aria-label="Send message"
           className="px-5 py-3 bg-[#D96B43] hover:bg-[#C85A32] disabled:opacity-50 text-white rounded-2xl shadow-xs transition flex items-center justify-center font-bold"
         >
-          <Send className="w-4 h-4" />
+          <Send className="w-4 h-4" aria-hidden="true" />
+          <span className="sr-only">Send message</span>
         </button>
       </form>
     </div>
