@@ -9,8 +9,6 @@ import {
   ExternalLink,
   ShieldCheck,
   Database,
-  Key,
-  CheckCircle2,
   AlertCircle
 } from "lucide-react";
 import { GoogleUserProfile } from "@/types/domain";
@@ -36,9 +34,7 @@ export const GoogleAuthModal: React.FC<GoogleAuthModalProps> = ({
   isSyncingCalendar = false,
   syncedEventCount = 0
 }) => {
-  const [clientIdInput, setClientIdInput] = useState<string>("");
   const [activeClientId, setActiveClientId] = useState<string>("");
-  const [showConfig, setShowConfig] = useState<boolean>(false);
   const [isAuthorizing, setIsAuthorizing] = useState<boolean>(false);
   const [authError, setAuthError] = useState<string | null>(null);
 
@@ -48,27 +44,9 @@ export const GoogleAuthModal: React.FC<GoogleAuthModalProps> = ({
     const storedId = localStorage.getItem("ailearna_google_client_id") || "";
     const current = storedId || envId;
     setActiveClientId(current);
-    setClientIdInput(current);
   }, [isOpen]);
 
   if (!isOpen) return null;
-
-  const isClientConfigured =
-    Boolean(activeClientId) &&
-    !activeClientId.includes("dsvbuildathon2026") &&
-    !activeClientId.includes("example") &&
-    activeClientId.endsWith(".apps.googleusercontent.com");
-
-  const handleSaveClientId = (e: React.FormEvent) => {
-    e.preventDefault();
-    const cleanId = clientIdInput.trim();
-    if (cleanId) {
-      localStorage.setItem("ailearna_google_client_id", cleanId);
-      setActiveClientId(cleanId);
-      setShowConfig(false);
-      setAuthError(null);
-    }
-  };
 
   const handleTriggerRealGoogleSignIn = () => {
     setAuthError(null);
@@ -76,10 +54,9 @@ export const GoogleAuthModal: React.FC<GoogleAuthModalProps> = ({
 
     const targetClientId = activeClientId.trim();
 
-    if (!targetClientId || !targetClientId.endsWith(".apps.googleusercontent.com") || targetClientId.includes("dsvbuildathon2026")) {
-      setShowConfig(true);
+    if (!targetClientId || !targetClientId.endsWith(".apps.googleusercontent.com")) {
       setIsAuthorizing(false);
-      setAuthError("Please provide your Google Cloud OAuth Client ID to connect your Google account.");
+      setAuthError("Google Sign-In is temporarily unavailable. Please check that NEXT_PUBLIC_GOOGLE_CLIENT_ID is configured.");
       return;
     }
 
@@ -127,7 +104,6 @@ export const GoogleAuthModal: React.FC<GoogleAuthModalProps> = ({
         tokenClient.requestAccessToken({ prompt: "select_account" });
       } catch (err: any) {
         console.error("Error invoking Google tokenClient:", err);
-        // Fallback to standard Google OAuth 2.0 redirect
         triggerOAuthRedirect(targetClientId);
       }
     } else {
@@ -179,13 +155,13 @@ export const GoogleAuthModal: React.FC<GoogleAuthModalProps> = ({
               <p className="text-[11px] text-[var(--text-subtle)]">
                 {currentUser
                   ? "Connected to AIlearna Student Workspace"
-                  : "Authenticate with your real Google Account"}
+                  : "Authenticate with your Google Account"}
               </p>
             </div>
           </div>
           <button
             onClick={onClose}
-            className="p-1.5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 transition"
+            className="p-1.5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
@@ -298,11 +274,6 @@ export const GoogleAuthModal: React.FC<GoogleAuthModalProps> = ({
                   <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-rose-500" />
                   <div>
                     <p className="font-semibold">{authError}</p>
-                    {authError.includes("Client ID") && (
-                      <p className="mt-1 text-slate-600 dark:text-slate-400">
-                        To enable real Google authentication, enter your Google Cloud OAuth Client ID below.
-                      </p>
-                    )}
                   </div>
                 </div>
               )}
@@ -340,67 +311,10 @@ export const GoogleAuthModal: React.FC<GoogleAuthModalProps> = ({
                 <ExternalLink className="w-4 h-4 text-slate-400" />
               </button>
 
-              <div className="flex items-center justify-between pt-1">
-                <div className="flex items-center gap-1.5 text-[11px] text-slate-500">
-                  <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
-                  <span>Google Identity Services (OAuth 2.0)</span>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setShowConfig(!showConfig)}
-                  className="text-[11px] text-indigo-600 dark:text-indigo-400 hover:underline flex items-center gap-1 font-medium"
-                >
-                  <Key className="w-3 h-3" />
-                  <span>{showConfig ? "Hide Client ID setup" : "Google Cloud Client ID"}</span>
-                </button>
+              <div className="flex items-center justify-center pt-1 text-[11px] text-slate-500 gap-1.5">
+                <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
+                <span>Google Identity Services (OAuth 2.0)</span>
               </div>
-
-              {/* Collapsible Client ID Configuration Section */}
-              {showConfig && (
-                <form
-                  onSubmit={handleSaveClientId}
-                  className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 space-y-3 animate-in fade-in duration-150"
-                >
-                  <div className="flex items-center justify-between">
-                    <span className="font-bold text-slate-800 dark:text-slate-200 text-[11px] flex items-center gap-1.5">
-                      <Key className="w-3.5 h-3.5 text-amber-500" />
-                      Google Cloud Console OAuth 2.0 Client ID
-                    </span>
-                    {isClientConfigured && (
-                      <span className="text-[10px] text-emerald-600 font-semibold flex items-center gap-1">
-                        <CheckCircle2 className="w-3 h-3" /> Configured
-                      </span>
-                    )}
-                  </div>
-                  <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">
-                    To authenticate real Google accounts without Google 401 errors, create a Web Application OAuth Client ID in{" "}
-                    <a
-                      href="https://console.cloud.google.com/apis/credentials"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="text-indigo-600 dark:text-indigo-400 underline inline-flex items-center gap-0.5"
-                    >
-                      Google Cloud Console <ExternalLink className="w-2.5 h-2.5" />
-                    </a>{" "}
-                    with Authorized JavaScript Origin: <code className="bg-slate-200 dark:bg-slate-700 px-1 py-0.5 rounded text-[10px]">http://localhost:3000</code>.
-                  </p>
-                  <div className="flex gap-2">
-                    <input
-                      type="text"
-                      value={clientIdInput}
-                      onChange={(e) => setClientIdInput(e.target.value)}
-                      placeholder="e.g. 123456789-abc.apps.googleusercontent.com"
-                      className="flex-1 px-3 py-1.5 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-600 rounded-xl text-[11px] font-mono focus:outline-hidden focus:ring-2 focus:ring-indigo-500"
-                    />
-                    <button
-                      type="submit"
-                      className="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-xl text-[11px] transition shrink-0 cursor-pointer"
-                    >
-                      Save ID
-                    </button>
-                  </div>
-                </form>
-              )}
             </div>
           )}
         </div>
@@ -408,4 +322,5 @@ export const GoogleAuthModal: React.FC<GoogleAuthModalProps> = ({
     </div>
   );
 };
+
 

@@ -284,7 +284,20 @@ export default function Home() {
         }
       );
       const data = await res.json();
+      if (!res.ok) {
+        showToast(data.error || "Failed to fetch events from Google Calendar.");
+        setIsSyncingGoogle(false);
+        return;
+      }
       if (data.items && Array.isArray(data.items)) {
+        if (data.items.length === 0) {
+          showToast(`No events found on your Google Calendar${range?.monthName ? ` for ${range.monthName}` : ""}.`);
+        } else {
+          showToast(
+            `Synced ${data.items.length} Google Calendar event${data.items.length === 1 ? "" : "s"}${range?.monthName ? ` for ${range.monthName}` : ""}.`
+          );
+        }
+
         const daysShort = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
         const newGCalCommitments: FixedCommitment[] = data.items.map((item: any) => {
           let startTime = item.startTime || "09:00";
