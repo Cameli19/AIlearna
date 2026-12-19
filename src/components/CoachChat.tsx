@@ -95,8 +95,8 @@ export const CoachChat: React.FC<CoachChatProps> = ({
               <span
                 className={`text-[10px] px-2.5 py-0.5 rounded-full font-bold uppercase tracking-wider ${
                   mode === "collaborative"
-                    ? "bg-[#FBECE6] text-[#C85A32] border border-[#F2DEBF] dark:bg-orange-950 dark:text-orange-300 dark:border-orange-800"
-                    : "bg-[#E6F0F0] text-[#3B7070] border border-[#D5EAE5] dark:bg-teal-950 dark:text-teal-300 dark:border-teal-800"
+                    ? "bg-[#FBECE6] text-[#9C3815] border border-[#F2DEBF] dark:bg-orange-950 dark:text-orange-300 dark:border-orange-800"
+                    : "bg-[#E6F0F0] text-[#235454] border border-[#D5EAE5] dark:bg-teal-950 dark:text-teal-300 dark:border-teal-800"
                 }`}
               >
                 {mode === "collaborative" ? "Collaborative" : "Student-Led"}
@@ -119,7 +119,7 @@ export const CoachChat: React.FC<CoachChatProps> = ({
                 onClick={() => onToggleSidePane(activeSidePane === "schedule" ? "none" : "schedule")}
                 className={`px-2 py-1 rounded-lg font-bold flex items-center gap-1 transition ${
                   activeSidePane === "schedule"
-                    ? "bg-[var(--bg-surface)] text-[#D96B43] shadow-2xs border border-[var(--border-subtle)]"
+                    ? "bg-[var(--bg-surface)] text-[#B84318] shadow-2xs border border-[var(--border-subtle)]"
                     : "text-[var(--text-muted)] hover:text-[var(--text-main)]"
                 }`}
                 title="Open Schedule alongside Coach"
@@ -131,7 +131,7 @@ export const CoachChat: React.FC<CoachChatProps> = ({
                 onClick={() => onToggleSidePane(activeSidePane === "tasks" ? "none" : "tasks")}
                 className={`px-2 py-1 rounded-lg font-bold flex items-center gap-1 transition ${
                   activeSidePane === "tasks"
-                    ? "bg-[var(--bg-surface)] text-[#3B7070] shadow-2xs border border-[var(--border-subtle)]"
+                    ? "bg-[var(--bg-surface)] text-[#235454] shadow-2xs border border-[var(--border-subtle)]"
                     : "text-[var(--text-muted)] hover:text-[var(--text-main)]"
                 }`}
                 title="Open Tasks alongside Coach"
@@ -236,10 +236,10 @@ export const CoachChat: React.FC<CoachChatProps> = ({
                   <div className="mb-3 rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] p-3 text-xs shadow-2xs">
                     <button
                       onClick={() => toggleReasoning(msg.id)}
-                      className="w-full flex items-center justify-between font-bold text-[#D96B43] text-xs hover:opacity-80 transition"
+                      className="w-full flex items-center justify-between font-bold text-[#B84318] text-xs hover:opacity-80 transition"
                     >
                       <span className="flex items-center gap-1.5">
-                        <Brain className="w-4 h-4 text-[#D96B43]" />
+                        <Brain className="w-4 h-4 text-[#B84318]" />
                         <span>AIlearna&apos;s Strategic Reasoning</span>
                       </span>
                       {isReasoningCollapsed ? (
@@ -329,7 +329,7 @@ export const CoachChat: React.FC<CoachChatProps> = ({
                       onClick={() =>
                         setExpandedWhyId(expandedWhyId === msg.id ? null : msg.id)
                       }
-                      className="text-xs font-bold text-[#D96B43] hover:underline flex items-center gap-1"
+                      className="text-xs font-bold text-[#B84318] hover:underline flex items-center gap-1"
                     >
                       <HelpCircle className="w-3.5 h-3.5" />
                       {expandedWhyId === msg.id ? "Hide coaching rationale" : "Why this coaching strategy?"}
@@ -363,8 +363,8 @@ export const CoachChat: React.FC<CoachChatProps> = ({
 
         {/* Loading / Thinking Indicator */}
         {isLoading && (
-          <div className="flex items-center gap-2.5 text-xs text-[#D96B43] bg-[var(--bg-subtle)] border border-[var(--border-subtle)] rounded-2xl px-4 py-3 w-fit shadow-2xs animate-pulse">
-            <Sparkles className="w-4 h-4 animate-spin text-[#E0A238]" />
+          <div className="flex items-center gap-2.5 text-xs text-[#B84318] bg-[var(--bg-subtle)] border border-[var(--border-subtle)] rounded-2xl px-4 py-3 w-fit shadow-2xs animate-pulse">
+            <Sparkles className="w-4 h-4 animate-spin text-[#B87A14]" />
             <span className="font-semibold text-sm">AIlearna is analyzing your schedule and thinking...</span>
           </div>
         )}

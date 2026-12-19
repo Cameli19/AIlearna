@@ -929,7 +929,7 @@ export default function Home() {
           </div>
           <div>
             <h1 className="text-xl font-bold tracking-tight text-[#242B35] font-garamond flex items-center gap-2">
-              AIlearna <span className="text-[10px] font-sans font-semibold px-2 py-0.5 rounded-full bg-[#FDF3E3] text-[#B87A14] border border-[#F2DEBF]">Collegiate Coach</span>
+              AIlearna <span className="text-[10px] font-sans font-semibold px-2 py-0.5 rounded-full bg-[#FDF3E3] text-[#8A5805] border border-[#F2DEBF]">Collegiate Coach</span>
             </h1>
           </div>
         </div>
@@ -973,7 +973,7 @@ export default function Home() {
               {profile.name ? (
                 <strong>{profile.name}</strong>
               ) : (
-                <span className="text-slate-500 italic">No student assigned</span>
+                <span className="text-slate-600 italic">No student assigned</span>
               )}
             </span>
             <span className="text-[#EFE8DF]">•</span>
@@ -1019,10 +1019,10 @@ export default function Home() {
           <button
             onClick={() => setIsProfileModalOpen(true)}
             aria-label="Profile & Shifts"
-            className="flex items-center gap-1.5 text-xs px-2.5 py-1.5 bg-white hover:bg-[#F3EDE2] text-[#6B7280] hover:text-[#242B35] border border-[#EFE8DF] rounded-2xl font-medium transition"
+            className="flex items-center gap-1.5 text-xs px-2.5 py-1.5 bg-white hover:bg-[#F3EDE2] text-slate-700 hover:text-[#242B35] border border-[#EFE8DF] rounded-2xl font-medium transition"
             title="Edit student name, courses, or work shifts"
           >
-            <Settings className="w-3.5 h-3.5 text-[#6B7280]" />
+            <Settings className="w-3.5 h-3.5 text-slate-600" />
             <span className="hidden xl:inline">Profile & Shifts</span>
           </button>
 
@@ -1043,18 +1043,18 @@ export default function Home() {
       {activeNotification && (
         <div className="bg-[#FDF3E3] border-b border-[#F2DEBF] px-5 py-2.5 flex items-center justify-between text-xs text-[#785340] animate-in slide-in-from-top duration-300 z-20">
           <div className="flex items-center gap-2.5">
-            <div className="w-7 h-7 rounded-xl bg-[#E0A238]/20 flex items-center justify-center text-[#B87A14]">
+            <div className="w-7 h-7 rounded-xl bg-[#E0A238]/20 flex items-center justify-center text-[#8A5805]">
               <Bell className="w-4 h-4 animate-bounce" />
             </div>
             <div>
-              <span className="font-bold text-[#B87A14]">{activeNotification.title}</span>
-              <p className="text-[11px] text-[#785340]">{activeNotification.message}</p>
+              <span className="font-bold text-[#8A5805]">{activeNotification.title}</span>
+              <p className="text-[11px] text-[#5C3E2E]">{activeNotification.message}</p>
             </div>
           </div>
           <div className="flex items-center gap-2">
             <button
               onClick={() => setActiveNotification(null)}
-              className="text-[11px] px-2.5 py-1 text-slate-500 hover:text-slate-700 font-semibold"
+              className="text-[11px] px-2.5 py-1 text-slate-600 hover:text-slate-800 font-semibold"
             >
               Dismiss
             </button>
@@ -1105,8 +1105,8 @@ export default function Home() {
                 onClick={() => setMainTab("coach")}
                 className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl font-bold transition ${
                   mainTab === "coach"
-                    ? "bg-white text-[#D96B43] shadow-xs"
-                    : "text-slate-600 hover:text-[#242B35]"
+                    ? "bg-white text-[#B84318] shadow-xs"
+                    : "text-slate-700 hover:text-[#242B35]"
                 }`}
               >
                 <MessageSquare className="w-4 h-4" />
@@ -1117,8 +1117,8 @@ export default function Home() {
                 onClick={() => setMainTab("schedule")}
                 className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl font-bold transition ${
                   mainTab === "schedule"
-                    ? "bg-white text-[#D96B43] shadow-xs"
-                    : "text-slate-600 hover:text-[#242B35]"
+                    ? "bg-white text-[#B84318] shadow-xs"
+                    : "text-slate-700 hover:text-[#242B35]"
                 }`}
               >
                 <Calendar className="w-4 h-4" />
@@ -1129,8 +1129,8 @@ export default function Home() {
                 onClick={() => setMainTab("tasks")}
                 className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl font-bold transition ${
                   mainTab === "tasks"
-                    ? "bg-white text-[#D96B43] shadow-xs"
-                    : "text-slate-600 hover:text-[#242B35]"
+                    ? "bg-white text-[#B84318] shadow-xs"
+                    : "text-slate-700 hover:text-[#242B35]"
                 }`}
               >
                 <Layers className="w-4 h-4" />
@@ -1147,10 +1147,10 @@ export default function Home() {
                   message: "Your 75-minute study window has arrived on Wednesday! Take a deep breath and start when ready."
                 });
               }}
-              className="text-[11px] px-2.5 py-1 text-slate-500 hover:text-slate-700 bg-white border border-[#EFE8DF] rounded-xl flex items-center gap-1 font-medium transition shadow-2xs"
+              className="text-[11px] px-2.5 py-1 text-slate-600 hover:text-slate-800 bg-white border border-[#EFE8DF] rounded-xl flex items-center gap-1 font-medium transition shadow-2xs"
               title="Test study session notification banner"
             >
-              <Bell className="w-3 h-3 text-slate-400" />
+              <Bell className="w-3 h-3 text-slate-500" />
               <span>Test Study Alert</span>
             </button>
           </div>
