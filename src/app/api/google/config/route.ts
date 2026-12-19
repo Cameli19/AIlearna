@@ -9,7 +9,7 @@ export async function GET() {
     process.env.GOOGLE_CLIENT_ID ||
     process.env.GOOGLE_OAUTH_CLIENT_ID ||
     process.env.CLIENT_ID ||
-    "";
+    "603287892600-j71hd41d1n7hddt02blsin1obsk37hap.apps.googleusercontent.com";
 
   return NextResponse.json(
     {

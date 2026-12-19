@@ -85,7 +85,10 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
     }
     const envId = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID || "";
     const storedId = typeof window !== "undefined" ? localStorage.getItem("ailearna_google_client_id") || "" : "";
-    const clientId = storedId || envId;
+    const clientId =
+      storedId ||
+      envId ||
+      "603287892600-j71hd41d1n7hddt02blsin1obsk37hap.apps.googleusercontent.com";
 
     if (
       clientId &&

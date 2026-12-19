@@ -13,6 +13,8 @@ import {
 } from "lucide-react";
 import { GoogleUserProfile } from "@/types/domain";
 
+const FALLBACK_GOOGLE_CLIENT_ID = "603287892600-j71hd41d1n7hddt02blsin1obsk37hap.apps.googleusercontent.com";
+
 interface GoogleAuthModalProps {
   isOpen: boolean;
   onClose: () => void;
@@ -93,7 +95,8 @@ export const GoogleAuthModal: React.FC<GoogleAuthModalProps> = ({
       console.warn("Failed to retrieve client ID from /api/google/config:", err);
     }
 
-    return "";
+    setActiveClientId(FALLBACK_GOOGLE_CLIENT_ID);
+    return FALLBACK_GOOGLE_CLIENT_ID;
   };
 
   const handleTriggerRealGoogleSignIn = async () => {

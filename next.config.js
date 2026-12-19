@@ -2,6 +2,11 @@
 const nextConfig = {
   reactStrictMode: true,
   output: "standalone",
+  env: {
+    NEXT_PUBLIC_GOOGLE_CLIENT_ID:
+      process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID ||
+      "603287892600-j71hd41d1n7hddt02blsin1obsk37hap.apps.googleusercontent.com",
+  },
   async headers() {
     return [
       {
